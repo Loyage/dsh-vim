@@ -56,6 +56,73 @@ shipped as source under `src/adapter-deepseek-harness`; see
 [`docs/adapter.md`](docs/adapter.md) for how to load it in a DeepSeek Harness
 installation.
 
+### Installing into DeepSeek Harness
+
+To enable vim-style keyboard navigation in your DeepSeek Harness Web GUI:
+
+1. **Install the bundle into your profile:**
+
+   ```bash
+   dsh plugin --profile web add @loyage/dsh-vim
+   ```
+
+   This adds `@loyage/dsh-vim` as a dependency to your profile and registers
+   it as a bundle layer. The `cordis.patch.yml` in the package inserts the
+   host-side settings registration, the browser-side engine, and the
+   invariant companion.
+
+2. **Verify the layer is active:**
+
+   ```bash
+   dsh --profile web --dump-config | grep -A 5 ui-vim
+   ```
+
+3. **Boot the Web GUI:**
+
+   ```bash
+   dsh --profile web
+   ```
+
+   Press `g ?` in normal mode to open the keymap editor and customize
+   bindings. Vim mode is enabled by default; toggle it with `:vim off` or
+   `:vim on` in command mode.
+
+### Configuration
+
+Vim settings are stored in the `ui-vim` section of your `settings.yaml`:
+
+```yaml
+ui-vim:
+  enabled: true
+  indicator: true
+  keymap:
+    normal:
+      x: copy-row
+      j: ''  # removes the built-in j binding
+```
+
+See [`docs/adapter.md`](docs/adapter.md) for the full settings schema.
+
+### From a local checkout
+
+If you have a local clone of this repository:
+
+```bash
+dsh plugin --profile web add ./path/to/dsh-vim
+```
+
+This uses a pnpm `link:` dependency, so changes to the source are reflected
+after rebuilding (`pnpm build`).
+
+### From GitHub
+
+```bash
+dsh plugin --profile web add github:loyage/dsh-vim
+```
+
+Note: git installs fetch sources, not built artifacts. The package includes
+a `prepare` script that builds automatically after installation.
+
 ## Development
 
 ```bash
