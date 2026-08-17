@@ -1,0 +1,390 @@
+/**
+ * VimEngine: the modal keyboard engine. Owns the publishable state store, the
+ * merged keymap, the vim cursor over conversation rows, composer focus, and
+ * every action implementation. The keyboard router (router.ts) normalizes
+ * raw events and calls back into this class; the indicator subscribes to the
+ * state store.
+ */
+
+import { createVimDom, type VimDomConfig } from './dom.ts'
+import { ctrlTokensOf, DEFAULT_KEYMAP, mergeKeymap, type VimActionId, type VimKeymap } from './keymap.ts'
+import { createVimStateStore, type VimStateStore } from './state.ts'
+import type { ComposerFocusKind, VimDeps, VimMode, VimSettings } from './types.ts'
+import { VimKeyboard } from './router.ts'
+
+/** Composer state kept between gestures so `i` can preserve the caret position. */
+interface ComposerMemory {
+  caret: number
+}
+
+/**
+ * The engine. One instance per plugin fiber; HMR disposes the fiber and the
+ * engine's listeners with it (everything is registered through ctx.effect).
+ */
+export class VimEngine {
+  readonly state: VimStateStore = createVimStateStore()
+  private readonly dom
+  private keyboard: VimKeyboard | undefined
+  private mergedKeymap: VimKeymap = DEFAULT_KEYMAP
+  private cursorKey: string | null = null
+  private cursorIndex = 0
+  private commandHistory: string[] = []
+  private commandHistoryIndex = -1
+  private composerMemory: ComposerMemory = { caret: 0 }
+
+  constructor(private readonly deps: VimDeps, domConfig?: VimDomConfig) {
+    this.dom = deps.dom ?? createVimDom(domConfig)
+    this.adoptSettings()
+  }
+
+  // ── public faces (router + indicator + tests) ────────────────────────────
+
+  get mode(): VimMode {
+    return this.state.getSnapshot().mode
+  }
+
+  get enabled(): boolean {
+    return this.state.getSnapshot().enabled
+  }
+
+  get keymap(): VimKeymap {
+    return this.mergedKeymap
+  }
+
+  /** Ctrl+<token> set registered by the current keymap (router arbitration). */
+  get ctrlTokens(): ReadonlySet<string> {
+    return ctrlTokensOf(this.mergedKeymap)
+  }
+
+  /** The vim cursor row (resolved fresh; falls back to a clamped index). */
+  currentRow(): HTMLElement | null {
+    return this.dom.rowByKey(this.dom.conversationRows(), this.cursorKey, this.cursorIndex)
+  }
+
+  /** Register keyboard + focus listeners; returns the disposer. */
+  attach(): () => void {
+    this.keyboard = new VimKeyboard(this)
+    const disposers: Array<() => void> = [this.keyboard.attach()]
+    const onFocusIn = (event: FocusEvent): void => {
+      const target = event.target
+      if (!(target instanceof HTMLElement)) return
+      // Focus into an editable surface = insert mode (vim typing rule);
+      // focus anywhere else while insert/command = back to normal.
+      if (this.dom.isEditable(target)) this.setMode('insert')
+      else if (this.mode !== 'normal') this.setMode('normal')
+    }
+    document.addEventListener('focusin', onFocusIn, true)
+    disposers.push(() => document.removeEventListener('focusin', onFocusIn, true))
+    // Keep the merged keymap + switches in sync with the durable section.
+    const off = this.deps.settings.subscribe(() => this.adoptSettings())
+    disposers.push(off)
+    return () => {
+      for (const dispose of disposers) dispose()
+    }
+  }
+
+  /** Run one action by id (router entry; also testable directly). */
+  dispatch(action: VimActionId, count = 1): void {
+    switch (action) {
+      case 'cursor-down': this.moveCursor(1, count); break
+      case 'cursor-up': this.moveCursor(-1, count); break
+      case 'cursor-first': this.moveCursorTo(0); break
+      case 'cursor-last': this.moveCursorTo(-1); break
+      case 'fold': this.toggleDisclosure('collapse'); break
+      case 'unfold': this.toggleDisclosure('expand'); break
+      case 'scroll-half-down': this.dom.scrollHalf(1); break
+      case 'scroll-half-up': this.dom.scrollHalf(-1); break
+      case 'scroll-cursor-center': this.scrollCursor('center'); break
+      case 'scroll-cursor-top': this.scrollCursor('start'); break
+      case 'scroll-cursor-bottom': this.scrollCursor('end'); break
+      case 'focus-insert': this.focusComposer('insert'); break
+      case 'focus-append': this.focusComposer('append'); break
+      case 'focus-insert-start': this.focusComposer('insert-start'); break
+      case 'focus-append-end': this.focusComposer('append-end'); break
+      case 'focus-newline': this.focusComposer('newline'); break
+      case 'copy-row': this.copyRow(); break
+      case 'row-enter': this.rowEnter(); break
+      case 'toggle-sidebar': this.toggleSidebar(); break
+      case 'toggle-details': this.toggleDetails(); break
+      case 'goto-conversation': this.gotoConversation(); break
+      case 'command-line': this.setMode('command'); break
+      case 'escape': this.handleEscape(); break
+      case 'toggle-enabled': this.setEnabled(!this.enabled); break
+    }
+  }
+
+  // ── modes ────────────────────────────────────────────────────────────────
+
+  setMode(mode: VimMode): void {
+    const current = this.state.getSnapshot()
+    if (current.mode === mode && mode !== 'command') return
+    this.state.update((draft) => {
+      draft.mode = mode
+      draft.command = ''
+    })
+  }
+
+  /** Exit insert mode: blur the editable and return to normal. */
+  exitInsert(): void {
+    const active = document.activeElement
+    if (active instanceof HTMLElement && active !== document.body) active.blur()
+    this.setMode('normal')
+  }
+
+  /** Exit command mode without executing. */
+  cancelCommand(): void {
+    this.setMode('normal')
+    this.commandHistoryIndex = -1
+  }
+
+  setEnabled(enabled: boolean): void {
+    this.state.update((draft) => { draft.enabled = enabled })
+    void this.deps.settings.set('enabled', enabled)
+  }
+
+  setMessage(message: string | null): void {
+    this.state.update((draft) => { draft.message = message })
+  }
+
+  // ── command line ─────────────────────────────────────────────────────────
+
+  appendCommand(char: string): void {
+    this.state.update((draft) => { draft.command += char })
+  }
+
+  commandBackspace(): void {
+    this.state.update((draft) => { draft.command = draft.command.slice(0, -1) })
+  }
+
+  /** Move through command history; returns the recalled line. */
+  commandHistoryMove(direction: 1 | -1): void {
+    const history = this.commandHistory
+    if (history.length === 0) return
+    const next = Math.max(-1, Math.min(history.length - 1, this.commandHistoryIndex + direction))
+    this.commandHistoryIndex = next
+    this.state.update((draft) => {
+      draft.command = next === -1 ? '' : history[next] ?? ''
+    })
+  }
+
+  /** Execute the command buffer and record it in history. */
+  runCommand(): void {
+    const line = this.state.getSnapshot().command.trim()
+    this.setMode('normal')
+    this.commandHistoryIndex = -1
+    if (line === '') return
+    this.commandHistory.push(line)
+    if (this.commandHistory.length > 50) this.commandHistory.splice(0, this.commandHistory.length - 50)
+    void this.executeCommand(line)
+  }
+
+  // ── cursor ───────────────────────────────────────────────────────────────
+
+  private moveCursor(direction: 1 | -1, count: number): void {
+    const rows = this.dom.conversationRows()
+    if (rows.length === 0) return
+    const current = this.dom.rowByKey(rows, this.cursorKey, this.cursorIndex)
+    const index = current === null ? this.cursorIndex : rows.indexOf(current)
+    const target = Math.max(0, Math.min(rows.length - 1, index + direction * count))
+    this.placeCursor(rows, target)
+  }
+
+  private moveCursorTo(edge: 0 | -1): void {
+    const rows = this.dom.conversationRows()
+    if (rows.length === 0) return
+    this.placeCursor(rows, edge === -1 ? rows.length - 1 : 0)
+  }
+
+  private placeCursor(rows: HTMLElement[], index: number): void {
+    const row = rows[Math.max(0, Math.min(rows.length - 1, index))]
+    if (row === undefined) return
+    this.cursorKey = this.dom.rowKey(row)
+    this.cursorIndex = index
+    this.dom.paintCursor(row)
+    this.dom.scrollRowIntoView(row, 'nearest')
+    this.state.update((draft) => {
+      draft.cursorKey = this.cursorKey
+      draft.cursorKind = this.dom.rowKind(row)
+    })
+  }
+
+  /** Ensure the cursor row exists in the current DOM (called after renders). */
+  refreshCursor(): void {
+    const row = this.currentRow()
+    if (row !== null) this.dom.paintCursor(row)
+  }
+
+  private scrollCursor(block: 'center' | 'start' | 'end'): void {
+    const row = this.currentRow()
+    if (row !== null) this.dom.scrollRowIntoView(row, block)
+  }
+
+  // ── actions ──────────────────────────────────────────────────────────────
+
+  private toggleDisclosure(direction: 'expand' | 'collapse'): void {
+    const row = this.currentRow()
+    if (row === null) return
+    const control = this.dom.disclosureControl(row)
+    if (control === null) return
+    const expanded = control.getAttribute('aria-expanded') === 'true'
+    if ((direction === 'expand' && expanded) || (direction === 'collapse' && !expanded)) return
+    control.click()
+  }
+
+  private focusComposer(kind: ComposerFocusKind): void {
+    const textarea = this.dom.composerTextarea()
+    if (textarea === null || textarea.readOnly) return
+    const draft = textarea.value
+    const remembered = this.composerMemory.caret
+    let caret = draft.length
+    switch (kind) {
+      case 'insert': caret = Math.min(remembered, draft.length); break
+      case 'append': caret = Math.min(remembered + 1, draft.length); break
+      case 'insert-start': caret = 0; break
+      case 'append-end': caret = draft.length; break
+      case 'newline': {
+        const withNewline = draft.endsWith('\n') ? draft : `${draft}\n`
+        if (withNewline !== draft) this.dom.setComposerDraft(textarea, withNewline, withNewline.length)
+        caret = withNewline.length
+        break
+      }
+    }
+    this.composerMemory.caret = caret
+    textarea.focus()
+    textarea.setSelectionRange(caret, caret)
+    this.setMode('insert')
+  }
+
+  private copyRow(): void {
+    const row = this.currentRow()
+    if (row === null) return
+    const copyLabel = this.deps.tConversation('copy')
+    const button = row.querySelector<HTMLButtonElement>(`button[aria-label="${cssEscape(copyLabel)}"]`)
+    if (button !== null && !button.disabled) {
+      button.click()
+      return
+    }
+    // Fallback: copy the row's own text minus control chrome. textContent is
+    // layout-independent (innerText is undefined under jsdom and layout-bound
+    // in browsers).
+    const text = (row.textContent ?? '').replace(/\s*\n\s*\n\s*$/, '').trim()
+    if (text !== '') void navigator.clipboard?.writeText(text).catch(() => {})
+  }
+
+  private rowEnter(): void {
+    const row = this.currentRow()
+    if (row === null) {
+      this.setMessage(this.deps.t('command.noop'))
+      return
+    }
+    if (this.dom.rowKind(row) === 'tool') {
+      // Toggle the disclosure (both directions collapse to a toggle).
+      const control = this.dom.disclosureControl(row)
+      if (control !== null) control.click()
+      return
+    }
+    this.copyRow()
+  }
+
+  private toggleSidebar(): void {
+    this.deps.layout.toggleSidebar()
+  }
+
+  private toggleDetails(): void {
+    if (this.dom.detailsCollapsed()) this.deps.layout.openDetails()
+    else this.deps.layout.closeDetails()
+  }
+
+  private gotoConversation(): void {
+    const active = document.activeElement
+    if (active instanceof HTMLElement && active !== document.body && !this.dom.editableFocused()) active.blur()
+    const row = this.currentRow()
+    if (row !== null) this.dom.scrollRowIntoView(row, 'nearest')
+  }
+
+  private handleEscape(): void {
+    const mode = this.mode
+    if (mode === 'insert') {
+      this.exitInsert()
+      return
+    }
+    if (mode === 'command') {
+      this.cancelCommand()
+      return
+    }
+    const active = document.activeElement
+    if (active instanceof HTMLElement && active !== document.body) active.blur()
+  }
+
+  // ── settings / commands ──────────────────────────────────────────────────
+
+  private adoptSettings(): void {
+    const section = this.deps.settings.getSnapshot().value
+    if (section === undefined) return
+    this.mergedKeymap = mergeKeymap(DEFAULT_KEYMAP, section.keymap ?? {})
+    this.state.update((draft) => {
+      draft.enabled = section.enabled
+      draft.indicator = section.indicator
+    })
+  }
+
+  /** Execute one command line (`:...` body); feedback via the status message. */
+  private executeCommand(line: string): void {
+    const t = this.deps.t
+    const [head, ...rest] = line.split(/\s+/)
+    switch (head) {
+      case 'side':
+        this.deps.layout.toggleSidebar()
+        break
+      case 'details':
+        this.toggleDetails()
+        break
+      case 'theme': {
+        const theme = rest[0]
+        if (theme === undefined) {
+          this.setMessage(t('command.helpBody'))
+          break
+        }
+        try {
+          this.deps.theme.setTheme(theme)
+          this.setMessage(t('command.themeApplied', { theme }))
+        } catch {
+          this.setMessage(t('command.themeUnknown', { theme }))
+        }
+        break
+      }
+      case 'vim': {
+        const mode = rest[0]
+        if (mode === 'on') {
+          this.setEnabled(true)
+          this.setMessage(t('command.vimOn'))
+        } else if (mode === 'off') {
+          this.setEnabled(false)
+          this.setMessage(t('command.vimOff'))
+        } else {
+          this.setMessage(t('command.helpBody'))
+        }
+        break
+      }
+      case 'help':
+      case 'h':
+        this.setMessage(t('command.helpBody'))
+        break
+      case 'q':
+      case 'quit':
+        // V1: no close semantics; report the key help instead of failing.
+        this.setMessage(t('command.helpBody'))
+        break
+      default:
+        this.setMessage(t('command.unknown', { command: head }))
+    }
+  }
+}
+
+/** Escape a label for use inside an attribute selector. */
+function cssEscape(value: string): string {
+  // Attribute selectors only need escaping for quotes/backslashes.
+  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+}
+
+export type { VimSettings }
