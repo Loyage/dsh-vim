@@ -8,7 +8,9 @@
 
 export { createVimDom, DSH_VIM_DOM_CONFIG, type VimDomConfig } from './core/dom.ts'
 export { VimEngine } from './core/engine.ts'
-export { ctrlTokensOf, DEFAULT_KEYMAP, mergeKeymap, SEQUENCE_TIMEOUT_MS, type VimActionId, type VimKeymap, type VimModeKeymap } from './core/keymap.ts'
+export { bindingConflict, isShadowedSequence, normalizeSequence, rebindAction, removeBinding, resetOverrides, setBinding } from './core/keymap-edit.ts'
+export { ctrlTokensOf, DEFAULT_KEYMAP, mergeKeymap, SEQUENCE_TIMEOUT_MS, type VimActionId, type VimKeymap, type VimKeymapOverrides, type VimModeKeymap } from './core/keymap.ts'
+export { KeyRecorder, type KeyRecorderCallbacks } from './core/recorder.ts'
 export { tokenOf, VimKeyboard } from './core/router.ts'
 export { createVimStateStore, INITIAL_VIM_STATE, type SnapshotStore, type VimStateStore } from './core/state.ts'
 export {

@@ -26,6 +26,7 @@ Extracted from `packages/client/ui-vim` in the DeepSeek Harness repository
 | `g s` / `g d` / `g c` | Toggle sidebar / details / goto conversation |
 | `:` | Enter command mode |
 | `Esc` / `Ctrl+[` | Back to normal mode |
+| `g ?` | Open the keymap editor (list + customize every binding) |
 
 Command mode (`:`):
 
@@ -36,6 +37,17 @@ Command mode (`:`):
 | `theme <name>` | Apply theme |
 | `vim on` / `vim off` | Enable / disable vim keys |
 | `help` / `h` | Show key help |
+
+## Keymap editor
+
+Press `g ?` (normal mode) to open the keymap editor dialog: it lists every
+binding of the current mode with its action, lets you rebind an action by
+pressing the new key sequence (multi-key combos like `g g` work; commit happens
+after a short pause), remove a binding, or restore the built-in keymap in one
+click. All changes persist to the durable `ui-vim.keymap` settings section, so
+they survive reloads and can be edited by hand in `settings.yaml` (see
+[`docs/adapter.md`](docs/adapter.md)). While the dialog is open only `g ?` and
+`Esc` act; `Esc` also cancels a rebind capture.
 
 ## Install / usage
 

@@ -7,6 +7,7 @@
  */
 
 import type { VimState } from './types.ts'
+import { DEFAULT_KEYMAP } from './keymap.ts'
 
 /** A minimal external store; compatible with React's `useSyncExternalStore`. */
 export interface SnapshotStore<T> {
@@ -24,6 +25,8 @@ export const INITIAL_VIM_STATE: VimState = {
   cursorKind: null,
   command: '',
   message: null,
+  keymapOpen: false,
+  keymap: DEFAULT_KEYMAP,
 }
 
 /** The engine's publishable snapshot store. */

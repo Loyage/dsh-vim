@@ -50,6 +50,9 @@ export class VimKeyboard {
   private onKeyDown(event: KeyboardEvent): void {
     const engine = this.engine
     if (!engine.enabled) return
+    // Key capture (rebind recording) owns the keyboard while active: the
+    // recorder's own document-capture listener runs after this one.
+    if (engine.recording) return
     // IME composition: keys belong to the input method, never to vim.
     if (event.isComposing || event.keyCode === 229) return
 
@@ -142,6 +145,12 @@ export class VimKeyboard {
     const joined = tokens.join(' ')
     const action = keymap[joined]
     if (action !== undefined) {
+      // While the keymap dialog is open only its toggle and Escape act;
+      // every other binding is inert so typing in the dialog stays native.
+      if (this.engine.keymapOpen && action !== 'keymap-editor' && action !== 'escape') {
+        this.reset()
+        return
+      }
       const count = this.pending.count === '' ? 1 : parseInt(this.pending.count, 10)
       this.reset()
       event.preventDefault()

@@ -6,7 +6,7 @@ import {
   VIM_INDICATOR_FIELD,
   VIM_KEYMAP_FIELD,
   type VimSettings,
-} from '../../core/types.ts'
+} from '../core/types.ts'
 
 /** Durable vim schema; also the wire envelope the browser scope validates against. */
 export const VimSettingsSchema: z<VimSettings> = z.object({

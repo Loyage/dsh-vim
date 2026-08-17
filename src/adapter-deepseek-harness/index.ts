@@ -6,12 +6,12 @@
 
 import type { Context } from '@deepseek-ai/cordis'
 import { settingsNamespace } from '@deepseek-ai/dsh-settings'
-import { VIM_SETTINGS_NAMESPACE } from '../../core/types.ts'
+import { VIM_SETTINGS_NAMESPACE } from '../core/types.ts'
 import { VimSettingsSchema } from './schema.ts'
 
-export { VIM_SETTINGS_NAMESPACE } from '../../core/types.ts'
+export { VIM_SETTINGS_NAMESPACE } from '../core/types.ts'
 export { VimSettingsSchema } from './schema.ts'
-export type { VimSettings } from '../../core/types.ts'
+export type { VimSettings } from '../core/types.ts'
 
 /**
  * Register the durable vim section when a settings provider exists.

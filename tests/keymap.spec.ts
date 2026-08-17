@@ -12,6 +12,7 @@ describe('DEFAULT_KEYMAP', () => {
     expect(DEFAULT_KEYMAP.normal['g g']).toBe('cursor-first')
     expect(DEFAULT_KEYMAP.normal['G']).toBe('cursor-last')
     expect(DEFAULT_KEYMAP.normal[':']).toBe('command-line')
+    expect(DEFAULT_KEYMAP.normal['g ?']).toBe('keymap-editor')
     expect(DEFAULT_KEYMAP.insert['Esc']).toBe('escape')
     expect(DEFAULT_KEYMAP.command).toEqual({})
   })

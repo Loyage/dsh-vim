@@ -6,7 +6,7 @@
  */
 
 import type { SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
-import type { VimState } from '../../../core/types.ts'
+import type { VimState } from '../../core/types.ts'
 import type { VimKey } from './locales.ts'
 import css from './indicator.module.css'
 

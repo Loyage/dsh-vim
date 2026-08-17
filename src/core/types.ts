@@ -4,6 +4,8 @@
  * directory may import a host package.
  */
 
+import type { VimKeymap } from './keymap.ts'
+
 /** Settings namespace owned by the vim plugin. */
 export const VIM_SETTINGS_NAMESPACE = 'ui-vim'
 
@@ -48,6 +50,10 @@ export interface VimState {
   command: string
   /** Transient status line (help text, command feedback); null when empty. */
   message: string | null
+  /** Whether the keymap editor dialog is open. */
+  keymapOpen: boolean
+  /** The merged keymap (defaults + user overrides) the dialog renders. */
+  keymap: VimKeymap
 }
 
 /** How a composer focus gesture places the caret. */

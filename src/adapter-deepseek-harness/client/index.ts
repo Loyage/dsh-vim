@@ -1,8 +1,9 @@
 /**
  * dsh-vim DeepSeek Harness adapter, browser half: mounts the VimEngine (mode
- * machine + keymap + cursor + actions) and registers the mode indicator into
- * the frame-wide `shell.overlay` slot. All listeners are ctx.effect-owned, so
- * HMR disposal tears the engine down cleanly.
+ * machine + keymap + cursor + actions), registers the mode indicator into the
+ * frame-wide `shell.overlay` slot, and seats the keymap editor dialog (`g ?`)
+ * that lists and customizes every binding. All listeners are ctx.effect-owned,
+ * so HMR disposal tears the engine down cleanly.
  */
 import type { ClientContext } from '@deepseek-ai/dsh-client-runtime/client'
 import type { Translate } from '@deepseek-ai/dsh-client-ui-slots'
@@ -15,15 +16,19 @@ import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 // Type-only: pulls the theme plugin's Context merge (ctx.theme).
 import type {} from '@deepseek-ai/dsh-client-ui-theme/client'
-import { VimEngine } from '../../../core/engine.ts'
-import { VIM_SETTINGS_NAMESPACE } from '../../../core/types.ts'
-import type { VimDeps, VimSettings, VimSettingsScope } from '../../../core/types.ts'
+import { VimEngine } from '../../core/engine.ts'
+import { VIM_SETTINGS_NAMESPACE } from '../../core/types.ts'
+import type { VimDeps, VimSettings, VimSettingsScope } from '../../core/types.ts'
 import type { VimIndicatorInjected } from './indicator.tsx'
 import { VimIndicator } from './indicator.tsx'
+import type { VimKeymapDialogInjected } from './keymap-dialog.tsx'
+import { VimKeymapDialog } from './keymap-dialog.tsx'
 import { en, NS, zh, type VimKey } from './locales.ts'
 
 export { VimIndicator } from './indicator.tsx'
 export type { VimIndicatorInjected } from './indicator.tsx'
+export { VimKeymapDialog } from './keymap-dialog.tsx'
+export type { VimKeymapDialogInjected } from './keymap-dialog.tsx'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -64,5 +69,19 @@ export function apply(ctx: ClientContext): void {
         useVimState: bindSnapshotSelector(engine.state),
       }),
     }, VimIndicator))
+    scope.slots.inject('shell.overlay', () => scope.slots.register({
+      name: 'shell.overlay',
+      id: 'vim-keymap-dialog',
+      order: 9000,
+      locale: NS,
+      inject: (): VimKeymapDialogInjected => ({
+        useVimState: bindSnapshotSelector(engine.state),
+        setKeymapOpen: (open) => engine.setKeymapOpen(open),
+        setKeyRecording: (active) => engine.setRecording(active),
+        rebindAction: (mode, action, oldSequence, newSequence) => engine.rebindAction(mode, action, oldSequence, newSequence),
+        unbindSequence: (mode, sequence) => engine.unbindSequence(mode, sequence),
+        resetKeymap: () => engine.resetKeymap(),
+      }),
+    }, VimKeymapDialog))
   })
 }

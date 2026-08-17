@@ -42,12 +42,17 @@ export type VimActionId =
   | 'command-line'
   | 'escape'
   | 'toggle-enabled'
+  // keymap editor
+  | 'keymap-editor'
 
 /** One mode's bindings: sequence token string → action. */
 export type VimModeKeymap = Record<string, VimActionId>
 
 /** The full keymap: per-mode bindings. */
 export type VimKeymap = Record<VimMode, VimModeKeymap>
+
+/** User keymap overrides: mode → sequence → action id ('' removes a binding). */
+export type VimKeymapOverrides = Record<string, Record<string, string | undefined>>
 
 /** Built-in bindings; user overrides (settings `keymap`) deep-merge on top. */
 export const DEFAULT_KEYMAP: VimKeymap = {
@@ -86,6 +91,8 @@ export const DEFAULT_KEYMAP: VimKeymap = {
     ':': 'command-line',
     'Esc': 'escape',
     'Ctrl+[': 'escape',
+    // keymap editor
+    'g ?': 'keymap-editor',
   },
   insert: {
     'Esc': 'escape',

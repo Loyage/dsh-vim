@@ -7,9 +7,11 @@
  */
 
 import { createVimDom, type VimDomConfig } from './dom.ts'
-import { ctrlTokensOf, DEFAULT_KEYMAP, mergeKeymap, type VimActionId, type VimKeymap } from './keymap.ts'
+import * as keymapEdit from './keymap-edit.ts'
+import { ctrlTokensOf, DEFAULT_KEYMAP, mergeKeymap, type VimActionId, type VimKeymap, type VimKeymapOverrides } from './keymap.ts'
 import { createVimStateStore, type VimStateStore } from './state.ts'
 import type { ComposerFocusKind, VimDeps, VimMode, VimSettings } from './types.ts'
+import { VIM_KEYMAP_FIELD } from './types.ts'
 import { VimKeyboard } from './router.ts'
 
 /** Composer state kept between gestures so `i` can preserve the caret position. */
@@ -26,11 +28,14 @@ export class VimEngine {
   private readonly dom
   private keyboard: VimKeyboard | undefined
   private mergedKeymap: VimKeymap = DEFAULT_KEYMAP
+  private overrides: VimKeymapOverrides = {}
   private cursorKey: string | null = null
   private cursorIndex = 0
   private commandHistory: string[] = []
   private commandHistoryIndex = -1
   private composerMemory: ComposerMemory = { caret: 0 }
+  /** True while the keymap dialog records a new sequence; gates the router. */
+  recording = false
 
   constructor(private readonly deps: VimDeps, domConfig?: VimDomConfig) {
     this.dom = deps.dom ?? createVimDom(domConfig)
@@ -45,6 +50,11 @@ export class VimEngine {
 
   get enabled(): boolean {
     return this.state.getSnapshot().enabled
+  }
+
+  /** Whether the keymap editor dialog is open. */
+  get keymapOpen(): boolean {
+    return this.state.getSnapshot().keymapOpen
   }
 
   get keymap(): VimKeymap {
@@ -110,6 +120,7 @@ export class VimEngine {
       case 'command-line': this.setMode('command'); break
       case 'escape': this.handleEscape(); break
       case 'toggle-enabled': this.setEnabled(!this.enabled); break
+      case 'keymap-editor': this.toggleKeymapEditor(); break
     }
   }
 
@@ -144,6 +155,54 @@ export class VimEngine {
 
   setMessage(message: string | null): void {
     this.state.update((draft) => { draft.message = message })
+  }
+
+  // ── keymap editor ────────────────────────────────────────────────────────
+
+  /** Open or close the keymap editor dialog. */
+  setKeymapOpen(open: boolean): void {
+    this.state.update((draft) => { draft.keymapOpen = open })
+  }
+
+  /** Toggle the keymap editor dialog (the `keymap-editor` action). */
+  toggleKeymapEditor(): void {
+    this.setKeymapOpen(!this.keymapOpen)
+  }
+
+  /** Gate the router while the dialog records a new key sequence. */
+  setRecording(recording: boolean): void {
+    this.recording = recording
+  }
+
+  /** Bind `sequence` → `action` in one mode and persist the override. */
+  bindSequence(mode: VimMode, sequence: string, action: VimActionId): void {
+    const normalized = keymapEdit.normalizeSequence(sequence)
+    if (normalized === '') return
+    this.applyOverrides(keymapEdit.setBinding(this.overrides, mode, normalized, action))
+  }
+
+  /** Remove a binding (built-ins via the empty-override convention). */
+  unbindSequence(mode: VimMode, sequence: string): void {
+    this.applyOverrides(keymapEdit.removeBinding(this.overrides, mode, sequence, DEFAULT_KEYMAP))
+  }
+
+  /** Move `action` from `oldSequence` to `newSequence` in one atomic update. */
+  rebindAction(mode: VimMode, action: VimActionId, oldSequence: string, newSequence: string): void {
+    const normalized = keymapEdit.normalizeSequence(newSequence)
+    if (normalized === '') return
+    this.applyOverrides(keymapEdit.rebindAction(this.overrides, mode, action, oldSequence, normalized, DEFAULT_KEYMAP))
+  }
+
+  /** Restore every built-in binding. */
+  resetKeymap(): void {
+    this.applyOverrides(keymapEdit.resetOverrides())
+  }
+
+  private applyOverrides(overrides: VimKeymapOverrides): void {
+    this.overrides = overrides
+    this.mergedKeymap = mergeKeymap(DEFAULT_KEYMAP, overrides)
+    this.state.update((draft) => { draft.keymap = this.mergedKeymap })
+    void this.deps.settings.set(VIM_KEYMAP_FIELD, overrides)
   }
 
   // ── command line ─────────────────────────────────────────────────────────
@@ -303,6 +362,11 @@ export class VimEngine {
   }
 
   private handleEscape(): void {
+    // The keymap dialog owns Escape while it is open.
+    if (this.keymapOpen) {
+      this.setKeymapOpen(false)
+      return
+    }
     const mode = this.mode
     if (mode === 'insert') {
       this.exitInsert()
@@ -321,10 +385,12 @@ export class VimEngine {
   private adoptSettings(): void {
     const section = this.deps.settings.getSnapshot().value
     if (section === undefined) return
-    this.mergedKeymap = mergeKeymap(DEFAULT_KEYMAP, section.keymap ?? {})
+    this.overrides = section.keymap ?? {}
+    this.mergedKeymap = mergeKeymap(DEFAULT_KEYMAP, this.overrides)
     this.state.update((draft) => {
       draft.enabled = section.enabled
       draft.indicator = section.indicator
+      draft.keymap = this.mergedKeymap
     })
   }
 
