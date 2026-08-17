@@ -1,4 +1,4 @@
-# dsh-vim
+# @loyage/dsh-vim
 
 Vim-style modal keyboard navigation for the DeepSeek Harness Web GUI.
 
@@ -39,7 +39,7 @@ Command mode (`:`):
 
 ## Install / usage
 
-This package publishes a framework-agnostic core. The DeepSeek Harness adapter is
+This package publishes a framework-agnostic core as `@loyage/dsh-vim`. The DeepSeek Harness adapter is
 shipped as source under `src/adapter-deepseek-harness`; see
 [`docs/adapter.md`](docs/adapter.md) for how to load it in a DeepSeek Harness
 installation.
@@ -56,3 +56,5 @@ pnpm build
 
 [MIT](LICENSE). Contains code derived from the DeepSeek Harness project
 (`packages/client/ui-vim`, MIT, Copyright (c) 2026 DeepSeek).
+
+Repository: https://github.com/loyage/dsh-vim

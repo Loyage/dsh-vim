@@ -1,5 +1,5 @@
 {
-  "name": "dsh-vim",
+  "name": "@loyage/dsh-vim",
   "version": "0.1.0",
   "description": "Vim-style modal keyboard navigation, extracted from DeepSeek Harness ui-vim: framework-agnostic core plus a DeepSeek Harness adapter",
   "type": "module",
@@ -42,5 +42,16 @@
     "typescript": "^6.0.3",
     "vitest": "^4.1.8"
   },
-  "packageManager": "pnpm@11.20.0"
+  "packageManager": "pnpm@11.20.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loyage/dsh-vim.git"
+  },
+  "homepage": "https://github.com/loyage/dsh-vim#readme",
+  "bugs": {
+    "url": "https://github.com/loyage/dsh-vim/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

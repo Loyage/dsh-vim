@@ -7,7 +7,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { InvariantInstaller } from '@deepseek-ai/dsh-invariants'
 
-const PACKAGE_NAME = 'dsh-vim'
+const PACKAGE_NAME = '@loyage/dsh-vim'
 
 /** Cordis companion plugin name. */
 export const name = 'dsh-vim-invariant'
