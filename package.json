@@ -34,7 +34,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "watch": "tsdown --watch",
-    "typecheck:adapter": "tsc -p tsconfig.adapter.json"
+    "typecheck:adapter": "tsc -p tsconfig.adapter.json",
+    "dev": "node --import tsx/esm ../../deepseek-harness/apps/cli/src/bin.ts --profile web",
+    "dev:watch": "pnpm watch",
+    "dev:all": "./scripts/dev.sh"
   },
   "peerDependencies": {
     "react": ">=18.2.0"

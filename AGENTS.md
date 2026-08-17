@@ -12,8 +12,61 @@ compatibility with the original package.
 - `pnpm typecheck` — `tsc --noEmit`; only includes `src/core`, `src/index.ts`, `tests`
 - `pnpm typecheck:adapter` — `tsc -p tsconfig.adapter.json`; also checks `src/adapter-deepseek-harness`
 - `pnpm build` — tsdown ESM → `lib/` (gitignored); entry is only `src/index.ts`
+- `pnpm watch` — tsdown in watch mode (rebuilds `lib/` on source changes)
 
 CI runs typecheck → test → build on Node 22/24 with `pnpm install --frozen-lockfile`.
+
+## Local development with dsh
+
+The plugin is linked into the web profile at `~/.dsh/profiles/web/` via
+`pnpm add /path/to/dsh-vim`. The profile's `package.json` includes
+`@Loyage/dsh-vim` in `dsh.profile.bundles` so the `cordis.patch.yml` is
+loaded as a bundle layer on boot.
+
+### Quick start
+
+```bash
+# Terminal 1: rebuild on source changes
+pnpm watch
+
+# Terminal 2: start the dsh web server
+pnpm dev          # or: cd ../deepseek-harness && pnpm dsh --profile web
+```
+
+### All-in-one with auto-restart
+
+```bash
+pnpm dev:all      # builds, starts dsh, watches for adapter changes, auto-restarts
+```
+
+`scripts/dev.sh` runs `tsdown --watch` in the background and the dsh server
+with `node --watch` for auto-restart. The file monitor watches
+`src/adapter-deepseek-harness/` **excluding** `client/` — client-side changes
+(indicator, keymap dialog) are picked up by the HMR stat-poller and trigger a
+browser reload without a server restart.
+
+### What needs a restart
+
+| Change area | Restart needed? |
+| --- | --- |
+| `src/core/*` | Yes — the engine is imported by the adapter at boot |
+| `src/adapter-deepseek-harness/index.ts` | Yes — host-side settings registration |
+| `src/adapter-deepseek-harness/invariant.ts` | Yes — host-side companion |
+| `src/adapter-deepseek-harness/schema.ts` | Yes — host-side schema |
+| `src/adapter-deepseek-harness/client/*` | No — HMR reloads the browser |
+| `cordis.patch.yml` | No — hot-reloaded by the profile watcher |
+
+### Re-linking after structural changes
+
+If you add/remove export entries or change the `dsh` manifest section in
+`package.json`, re-link the package:
+
+```bash
+cd ~/.dsh/profiles/web
+pnpm remove @Loyage/dsh-vim
+pnpm add /home/loyage/dev/dsh/dsh-vim
+# Manually ensure @Loyage/dsh-vim is in dsh.profile.bundles
+```
 
 ## The adapter is source-only here
 
