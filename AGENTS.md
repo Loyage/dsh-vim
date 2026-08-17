@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Vim-style modal keyboard navigation (`@loyage/dsh-vim`): a framework-agnostic
+Vim-style modal keyboard navigation (`@Loyage/dsh-vim`): a framework-agnostic
 engine under `src/core/`, plus a source-shipped DeepSeek Harness adapter under
 `src/adapter-deepseek-harness/`. Extracted from DeepSeek Harness
 `packages/client/ui-vim`; the settings namespace is deliberately `ui-vim` for

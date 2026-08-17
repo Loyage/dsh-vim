@@ -1,4 +1,4 @@
-# @loyage/dsh-vim
+# @Loyage/dsh-vim
 
 Vim-style modal keyboard navigation for the DeepSeek Harness Web GUI.
 
@@ -51,7 +51,7 @@ they survive reloads and can be edited by hand in `settings.yaml` (see
 
 ## Install / usage
 
-This package publishes a framework-agnostic core as `@loyage/dsh-vim`. The DeepSeek Harness adapter is
+This package publishes a framework-agnostic core as `@Loyage/dsh-vim`. The DeepSeek Harness adapter is
 shipped as source under `src/adapter-deepseek-harness`; see
 [`docs/adapter.md`](docs/adapter.md) for how to load it in a DeepSeek Harness
 installation.
@@ -63,10 +63,10 @@ To enable vim-style keyboard navigation in your DeepSeek Harness Web GUI:
 1. **Install the bundle into your profile:**
 
    ```bash
-   dsh plugin --profile web add @loyage/dsh-vim
+   dsh plugin --profile web add @Loyage/dsh-vim
    ```
 
-   This adds `@loyage/dsh-vim` as a dependency to your profile and registers
+   This adds `@Loyage/dsh-vim` as a dependency to your profile and registers
    it as a bundle layer. The `cordis.patch.yml` in the package inserts the
    host-side settings registration, the browser-side engine, and the
    invariant companion.
@@ -117,7 +117,7 @@ after rebuilding (`pnpm build`).
 ### From GitHub
 
 ```bash
-dsh plugin --profile web add github:loyage/dsh-vim
+dsh plugin --profile web add github:Loyage/dsh-vim
 ```
 
 Note: git installs fetch sources, not built artifacts. The package includes
@@ -136,4 +136,4 @@ pnpm build
 [MIT](LICENSE). Contains code derived from the DeepSeek Harness project
 (`packages/client/ui-vim`, MIT, Copyright (c) 2026 DeepSeek).
 
-Repository: https://github.com/loyage/dsh-vim
+Repository: https://github.com/Loyage/dsh-vim

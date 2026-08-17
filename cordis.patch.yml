@@ -4,12 +4,12 @@
 - insert:
     # Host-side: registers the durable `ui-vim` settings section.
     - id: ui-vim
-      name: '@loyage/dsh-vim'
+      name: '@Loyage/dsh-vim'
 
     # Host-side invariant companion.
     - id: ui-vim-invariant
-      name: '@loyage/dsh-vim/invariant'
+      name: '@Loyage/dsh-vim/invariant'
 
     # Browser-side: mounts the VimEngine, mode indicator, and keymap editor dialog.
     - id: ui-vim-client
-      name: '@loyage/dsh-vim/client'
+      name: '@Loyage/dsh-vim/client'
