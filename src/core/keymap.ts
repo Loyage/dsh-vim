@@ -76,7 +76,6 @@ export const DEFAULT_KEYMAP: VimKeymap = {
     'z b': 'scroll-cursor-bottom',
     // row actions
     'y y': 'copy-row',
-    'Enter': 'row-enter',
     // layout
     'Ctrl+1': 'toggle-sidebar',
     'Ctrl+2': 'toggle-details',
@@ -87,6 +86,7 @@ export const DEFAULT_KEYMAP: VimKeymap = {
     'Ctrl+h': 'panel-left',
     'Ctrl+l': 'panel-right',
     // modes / control
+    'i': 'focus-insert',
     ':': 'command-line',
     'Esc': 'escape',
     // keymap editor

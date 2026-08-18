@@ -107,8 +107,8 @@ export class VimEngine {
       case 'cursor-last': this.moveCursorTo(-1); break
       case 'fold': this.toggleDisclosure('collapse'); break
       case 'unfold': this.toggleDisclosure('expand'); break
-      case 'scroll-half-down': this.dom.scrollHalf(1); break
-      case 'scroll-half-up': this.dom.scrollHalf(-1); break
+      case 'scroll-half-down': this.scrollHalf(1); break
+      case 'scroll-half-up': this.scrollHalf(-1); break
       case 'scroll-cursor-center': this.scrollCursor('center'); break
       case 'scroll-cursor-top': this.scrollCursor('start'); break
       case 'scroll-cursor-bottom': this.scrollCursor('end'); break
@@ -147,6 +147,7 @@ export class VimEngine {
       draft.mode = mode
       draft.command = ''
     })
+    this.dom.paintComposerFocus(mode === 'insert')
   }
 
   /** Exit insert mode: blur the editable and return to normal. */
@@ -263,13 +264,13 @@ export class VimEngine {
     this.placeCursor(rows, edge === -1 ? rows.length - 1 : 0)
   }
 
-  private placeCursor(rows: HTMLElement[], index: number): void {
+  private placeCursor(rows: HTMLElement[], index: number, scroll = true): void {
     const row = rows[Math.max(0, Math.min(rows.length - 1, index))]
     if (row === undefined) return
     this.cursorKey = this.dom.rowKey(row)
     this.cursorIndex = index
     this.dom.paintCursor(row)
-    this.dom.scrollRowIntoView(row, 'nearest')
+    if (scroll) this.dom.scrollRowIntoView(row, 'nearest')
     this.state.update((draft) => {
       draft.cursorKey = this.cursorKey
       draft.cursorKind = this.dom.rowKind(row)
@@ -285,6 +286,15 @@ export class VimEngine {
   private scrollCursor(block: 'center' | 'start' | 'end'): void {
     const row = this.currentRow()
     if (row !== null) this.dom.scrollRowIntoView(row, block)
+  }
+
+  /** Scroll and move the vim message cursor with the viewport. */
+  private scrollHalf(direction: 1 | -1): void {
+    const row = this.dom.scrollHalf(direction, this.currentRow())
+    if (row === null) return
+    const rows = this.dom.conversationRows()
+    const index = rows.indexOf(row)
+    if (index >= 0) this.placeCursor(rows, index, false)
   }
 
   // ── actions ──────────────────────────────────────────────────────────────
@@ -326,18 +336,13 @@ export class VimEngine {
   private copyRow(): void {
     const row = this.currentRow()
     if (row === null) return
-    const copyLabel = this.deps.tConversation('copy')
-    const button = row.querySelector<HTMLButtonElement>(`button[aria-label="${cssEscape(copyLabel)}"]`)
-    if (button !== null && !button.disabled) {
-      button.click()
-      return
+    const text = copyableRowText(row)
+    if (text !== '') {
+      void navigator.clipboard?.writeText(text).catch(() => {})
+      this.setMessage(this.deps.t('command.copied'))
     }
-    // Fallback: copy the row's own text minus control chrome. textContent is
-    // layout-independent (innerText is undefined under jsdom and layout-bound
-    // in browsers).
-    const text = (row.textContent ?? '').replace(/\s*\n\s*\n\s*$/, '').trim()
-    if (text !== '') void navigator.clipboard?.writeText(text).catch(() => {})
   }
+
 
   private rowEnter(): void {
     const row = this.currentRow()
@@ -562,10 +567,21 @@ export class VimEngine {
   }
 }
 
-/** Escape a label for use inside an attribute selector. */
-function cssEscape(value: string): string {
-  // Attribute selectors only need escaping for quotes/backslashes.
-  return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+/**
+ * Extract message content without copying the row's action chrome. Code
+ * blocks are a special case: their rendered `<pre>` text is the source users
+ * want, not the surrounding assistant prose or the language/copy banner.
+ */
+function copyableRowText(row: HTMLElement): string {
+  const codeBlocks = Array.from(row.querySelectorAll<HTMLElement>('.md-code-block pre'))
+  if (codeBlocks.length > 0) {
+    return codeBlocks.map(block => block.textContent ?? '').join('\n\n').trim()
+  }
+
+  const content = row.cloneNode(true)
+  if (!(content instanceof HTMLElement)) return ''
+  for (const chrome of content.querySelectorAll('button, [data-time-hover-root]')) chrome.remove()
+  return (content.textContent ?? '').replace(/\s*\n\s*\n\s*$/, '').trim()
 }
 
 export type { VimSettings }

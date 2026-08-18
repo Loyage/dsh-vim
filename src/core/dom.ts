@@ -152,11 +152,55 @@ export function createVimDom(config: VimDomConfig = DSH_VIM_DOM_CONFIG): VimDom 
     return expanded
   }
 
-  /** Half-page scroll on the conversation scrollport (fallback: nearest scroller). */
-  function scrollHalf(direction: 1 | -1): void {
+  /** Half-page scroll and select the message nearest the new viewport center. */
+  function scrollHalf(direction: 1 | -1, currentRow: HTMLElement | null): HTMLElement | null {
     const port = conversationScrollport()
     const scroller = port ?? document.scrollingElement ?? document.documentElement
     scroller.scrollTop += direction * (scroller.clientHeight / 2)
+
+    const rows = conversationRows()
+    if (rows.length === 0) return null
+    const currentIndex = currentRow === null ? (direction === 1 ? -1 : rows.length) : rows.indexOf(currentRow)
+    const portRect = port?.getBoundingClientRect()
+    const portHeight = port?.clientHeight ?? scroller.clientHeight
+    const hasGeometry = portHeight > 0 || rows.some(row => row.getBoundingClientRect().height > 0)
+    const viewportCenter = portRect === undefined
+      ? scroller.scrollTop + portHeight / 2
+      : portRect.top + portHeight / 2
+    let candidate: HTMLElement | null = null
+    let bestDistance = Number.POSITIVE_INFINITY
+    for (const row of rows) {
+      const rect = row.getBoundingClientRect()
+      const rowCenter = rect.top + rect.height / 2
+      if ((direction === 1 && rows.indexOf(row) <= currentIndex) || (direction === -1 && rows.indexOf(row) >= currentIndex)) continue
+      if (!hasGeometry) continue
+      const distance = Math.abs(rowCenter - viewportCenter)
+      if (distance < bestDistance) {
+        bestDistance = distance
+        candidate = row
+      }
+    }
+    // jsdom and pre-layout renders have zero geometry. Keep the action useful
+    // there by moving a half-list (at least one row) in the requested direction.
+    if (candidate === null) {
+      const step = Math.max(1, Math.floor(rows.length / 2))
+      const index = Math.max(0, Math.min(rows.length - 1, currentIndex + direction * step))
+      candidate = rows[index] ?? null
+    }
+    return candidate
+  }
+
+  /** Mark/unmark the composer (the card is the visible focus ring target). */
+  function paintComposerFocus(focused: boolean): void {
+    for (const old of document.querySelectorAll<HTMLElement>('[data-vim-composer-focus]')) {
+      delete old.dataset.vimComposerFocus
+    }
+    if (focused) {
+      const active = document.activeElement
+      if (active instanceof HTMLElement) {
+        active.closest<HTMLElement>('[data-composer-card]')?.setAttribute('data-vim-composer-focus', '')
+      }
+    }
   }
 
   /** The three-column frame (sidebar | conversation | details) that hosts the overlay layer. */
@@ -235,6 +279,7 @@ export function createVimDom(config: VimDomConfig = DSH_VIM_DOM_CONFIG): VimDom 
     paintCursor,
     scrollRowIntoView,
     scrollHalf,
+    paintComposerFocus,
     sessionTreeRows,
     sessionTreeCurrentIndex,
     isSessionGroupRow,

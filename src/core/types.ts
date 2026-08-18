@@ -122,7 +122,10 @@ export interface VimDom {
   rowByKey(rows: HTMLElement[], key: string | null, fallbackIndex: number): HTMLElement | null
   paintCursor(row: HTMLElement | null): void
   scrollRowIntoView(row: HTMLElement, block: ScrollLogicalPosition): void
-  scrollHalf(direction: 1 | -1): void
+  /** Scroll half a page and return the message that should become selected. */
+  scrollHalf(direction: 1 | -1, currentRow: HTMLElement | null): HTMLElement | null
+  /** Mark/unmark the composer as the active insert-mode input. */
+  paintComposerFocus(focused: boolean): void
   /** Session-tree rows in document order (group headers + session leaves). */
   sessionTreeRows(): HTMLElement[]
   /** Index of the current session's row in `rows` (first row when absent). */

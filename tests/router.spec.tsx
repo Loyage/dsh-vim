@@ -24,7 +24,7 @@ function mountTree(): void {
       <div id="center-col">
         <div data-conversation-scroll>
           <div data-chat-flow>
-            <div data-chat-anchor-key="u1" data-chat-flow-kind="user"><button aria-label="Copy">copy</button></div>
+            <div data-chat-anchor-key="u1" data-chat-flow-kind="user"><div class="message-body">user output</div><button aria-label="Copy">copy</button></div>
             <div data-chat-anchor-key="a1" data-chat-flow-kind="assistant"><button aria-label="Copy">copy</button></div>
             <div data-chat-anchor-key="t1" data-chat-flow-kind="tool"><div role="button" aria-expanded="false">tool</div></div>
             <div data-chat-anchor-key="a2" data-chat-flow-kind="assistant"><button aria-label="Copy">copy</button></div>
@@ -146,30 +146,60 @@ describe('VimKeyboard router', () => {
     expect(click).toHaveBeenCalledTimes(2)
   })
 
-  it('yy clicks the row copy button by its localized aria-label', () => {
+  it('yy copies message content and shows feedback without copying action chrome', () => {
     const { engine } = makeBench()
     const button = document.querySelector('button[aria-label="Copy"]') as HTMLButtonElement
-    const click = vi.spyOn(button, 'click').mockImplementation(() => {})
+    const writeText = vi.fn(async (_text: string) => {})
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
     key(document, { key: 'y' })
     key(document, { key: 'y' })
-    // Copy targets the fallback row (first row) without placing a cursor.
-    expect(click).toHaveBeenCalledTimes(1)
+    expect(button).not.toBeNull()
+    expect(writeText).toHaveBeenCalledWith('user output')
     expect(engine.state.getSnapshot().cursorKey).toBeNull()
+    expect(engine.state.getSnapshot().message).toBe('command.copied')
+  })
+
+  it('yy copies only code contents when the message contains a code block', () => {
+    const { engine } = makeBench()
+    const row = document.querySelector('[data-chat-anchor-key="u1"]') as HTMLElement
+    row.innerHTML = '<div>Edit file.ts</div><div class="md-code-block"><div>typescript</div><pre>const answer = 42\n</pre><button>copy</button></div>'
+    const writeText = vi.fn(async (_text: string) => {})
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    key(document, { key: 'y' })
+    key(document, { key: 'y' })
+    expect(writeText).toHaveBeenCalledWith('const answer = 42')
+    expect(engine.state.getSnapshot().message).toBe('command.copied')
   })
 
   it('insert mode passes keys through and Escape returns to normal', () => {
     const { engine } = makeBench()
     const textarea = document.querySelector('textarea') as HTMLTextAreaElement
-    // The focus-insert bindings were removed from the defaults; entering
-    // insert mode happens through a real focusin on an editable.
     textarea.focus()
     expect(engine.mode).toBe('insert')
+    expect(document.querySelector('[data-vim-composer-focus]')).not.toBeNull()
     // Insert mode: 'j' must NOT move the cursor.
     key(document, { key: 'j' })
     expect(engine.state.getSnapshot().cursorKey).toBeNull()
     key(document, { key: 'Escape' })
     expect(engine.mode).toBe('normal')
     expect(document.activeElement).toBe(document.body)
+    expect(document.querySelector('[data-vim-composer-focus]')).toBeNull()
+  })
+
+  it('i focuses the composer and enters insert mode', () => {
+    const { engine } = makeBench()
+    key(document, { key: 'i' })
+    expect(engine.mode).toBe('insert')
+    expect(document.activeElement).toBe(document.querySelector('textarea'))
+    expect(document.querySelector('[data-vim-composer-focus]')).not.toBeNull()
+  })
+
+  it('half-page scrolling also moves the selected message', () => {
+    const { engine } = makeBench()
+    key(document, { key: 'd', ctrlKey: true })
+    expect(engine.state.getSnapshot().cursorKey).toBe('t1')
+    key(document, { key: 'u', ctrlKey: true })
+    expect(engine.state.getSnapshot().cursorKey).toBe('u1')
   })
 
   it('Ctrl+h focuses the sessions panel; j/k move the tree cursor, Enter opens', () => {

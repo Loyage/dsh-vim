@@ -72,6 +72,7 @@ export class VimKeyboard {
     this.handleNormalKey(event)
   }
 
+
   // ── command mode ─────────────────────────────────────────────────────────
 
   private handleCommandKey(event: KeyboardEvent): void {

@@ -20,7 +20,6 @@ Extracted from `packages/client/ui-vim` in the DeepSeek Harness repository
 | `Ctrl+d` / `Ctrl+u` | Half-page down / up |
 | `z z` / `z t` / `z b` | Scroll cursor center / top / bottom |
 | `y y` | Copy current row |
-| `Enter` | Activate current row |
 | `Ctrl+1` / `Ctrl+2` | Toggle sidebar / details |
 | `g s` / `g d` / `g c` | Toggle sidebar / details / goto conversation |
 | `Ctrl+h` / `Ctrl+l` | Focus panel left / right (sessions · conversation · details; stops at edges). On the session list `j`/`k` pick a session, `Enter` opens it |
