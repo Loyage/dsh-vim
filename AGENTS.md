@@ -42,7 +42,7 @@ pnpm dev:all      # builds, starts dsh, watches for adapter changes, auto-restar
 `scripts/dev.sh` runs `tsdown --watch` in the background and the dsh server
 with `node --watch` for auto-restart. The file monitor watches
 `src/adapter-deepseek-harness/` **excluding** `client/` — client-side changes
-(indicator, keymap dialog) are picked up by the HMR stat-poller and trigger a
+(indicator, keymap settings page) are picked up by the HMR stat-poller and trigger a
 browser reload without a server restart.
 
 ### What needs a restart
@@ -78,10 +78,12 @@ Harness checkout — see `docs/adapter.md`). The core must never import host
 packages — hosts plug in via the `VimDeps` / `VimDom` interfaces in
 `src/core/types.ts`.
 
-The client entry registers two `shell.overlay` entries: the mode indicator
-(`vim-indicator`) and the keymap editor dialog (`vim-keymap-dialog`, opened by
-the `g ?` binding / `keymap-editor` action). The dialog talks to the engine only
-through injected closures; all editing logic lives in the core
+The client entry registers the mode indicator into the frame-wide
+`shell.overlay` slot and the keybindings editor as the `keybindings` page of
+the settings panel (`settings.section`, opened by the `g ?` binding /
+`keymap-editor` action — best-effort navigation through the shell's a11y
+hooks). The section talks to the engine only through injected closures; all
+editing logic lives in the core
 (`src/core/keymap-edit.ts`, `src/core/recorder.ts`) so it stays testable without
 the harness.
 

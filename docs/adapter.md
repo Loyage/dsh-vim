@@ -13,7 +13,7 @@ packages as devDependencies).
 | --- | --- |
 | `src/adapter-deepseek-harness/index.ts` | Host-side plugin: registers the durable `ui-vim` settings section. |
 | `src/adapter-deepseek-harness/invariant.ts` | Host-side invariant companion. |
-| `src/adapter-deepseek-harness/client/index.ts` | Browser-side plugin: mounts the engine, registers the `shell.overlay` indicator, and registers the keymap editor dialog (`g ?`). |
+| `src/adapter-deepseek-harness/client/index.ts` | Browser-side plugin: mounts the engine, registers the `shell.overlay` indicator, and registers the keybindings settings page (`settings.section`, opened by `g ?`). |
 
 ## Loading into a DeepSeek Harness checkout
 
@@ -51,22 +51,25 @@ ui-vim:
       j: ''        # removes the built-in j binding
 ```
 
-The same `keymap` overrides are what the keymap editor dialog writes: rebinding
+The same `keymap` overrides are what the keybindings settings page writes: rebinding
 an action moves the action to the new sequence (the old sequence becomes `''`
 when it was a built-in), removing a binding writes `''` for built-ins or drops
 the override entry for user-added ones, and "reset defaults" clears the whole
 `keymap` field.
 
-## Keymap editor
+## Keybindings settings page
 
-Press `g ?` in normal mode to open the keymap editor dialog (also bound as the
-`keymap-editor` action, so it can itself be rebound). It lists every binding of
+Press `g ?` in normal mode to open the settings panel on the Vim keybindings page
+(also bound as the `keymap-editor` action, so it can itself be rebound; the
+page also appears as a nav entry in the settings panel). It lists every binding of
 the normal and insert modes, rebinds by recording the new key sequence (multi-key
 combo within the router's sequence timeout; `Esc` cancels), rejects sequences
 already bound to another action or unreachable next to existing combos, removes
-bindings, and restores the built-in keymap. The dialog is registered into the
-frame-wide `shell.overlay` slot; while it is open the engine routes only `g ?`
-and `Esc`.
+bindings, and restores the built-in keymap. The page is registered into the
+`settings.section` slot and keeps the engine's router gated (`keymapOpen`) while
+it is on screen; the `g ?` navigation to it walks the shell's stable a11y hooks
+(the sidebar-foot settings trigger and the nav cell carrying the page's own
+localized label) and is best-effort.
 
 ## Typechecking the adapter in this repo
 

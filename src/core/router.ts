@@ -59,7 +59,7 @@ export class VimKeyboard {
     const mode = engine.mode
     if (mode === 'insert') {
       const token = tokenOf(event)
-      if (token === 'Esc' || token === 'Ctrl+[') {
+      if (token === 'Esc') {
         event.preventDefault()
         engine.exitInsert()
       }
@@ -76,7 +76,7 @@ export class VimKeyboard {
 
   private handleCommandKey(event: KeyboardEvent): void {
     const token = tokenOf(event)
-    if (token === 'Esc' || token === 'Ctrl+[' || (token === 'Ctrl+c')) {
+    if (token === 'Esc' || token === 'Ctrl+c') {
       event.preventDefault()
       this.engine.cancelCommand()
       return

@@ -38,6 +38,9 @@ export type VimActionId =
   | 'toggle-sidebar'
   | 'toggle-details'
   | 'goto-conversation'
+  // session switching
+  | 'session-next'
+  | 'session-prev'
   // modes / control
   | 'command-line'
   | 'escape'
@@ -71,13 +74,6 @@ export const DEFAULT_KEYMAP: VimKeymap = {
     'z z': 'scroll-cursor-center',
     'z t': 'scroll-cursor-top',
     'z b': 'scroll-cursor-bottom',
-    // composer focus
-    'i': 'focus-insert',
-    'a': 'focus-append',
-    'I': 'focus-insert-start',
-    'A': 'focus-append-end',
-    'o': 'focus-newline',
-    'O': 'focus-newline',
     // row actions
     'y y': 'copy-row',
     'Enter': 'row-enter',
@@ -87,16 +83,17 @@ export const DEFAULT_KEYMAP: VimKeymap = {
     'g s': 'toggle-sidebar',
     'g d': 'toggle-details',
     'g c': 'goto-conversation',
+    // session switching (Ctrl+j/k moves through the session list)
+    'Ctrl+j': 'session-next',
+    'Ctrl+k': 'session-prev',
     // modes / control
     ':': 'command-line',
     'Esc': 'escape',
-    'Ctrl+[': 'escape',
     // keymap editor
     'g ?': 'keymap-editor',
   },
   insert: {
     'Esc': 'escape',
-    'Ctrl+[': 'escape',
   },
   command: {},
 }

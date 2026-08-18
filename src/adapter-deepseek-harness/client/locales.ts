@@ -15,12 +15,12 @@ export const zh = {
   'command.vimOff': 'vim 已停用',
   'command.themeApplied': '主题：{theme}',
   'command.themeUnknown': '未知主题：{theme}',
-  'command.help': 'Vim 键位：j/k 移动 · h/l 折叠工具行 · i/a/A/o 聚焦输入框 · yy 复制当前行 · Enter 激活 · gg/G 首/尾 · Ctrl+d/u 半页滚动 · zz/zt/zb 光标居中/置顶/置底 · g ? 打开快捷键面板 · : side | details | theme <名称> | vim on|off | help',
-  'command.helpBody': 'j/k 移动 · h/l 折叠工具行 · i/a/A/o 聚焦输入框 · yy 复制当前行 · Enter 激活 · gg/G 首/尾 · Ctrl+d/u 半页 · zz/zt/zb 居中/置顶/置底 · g ? 打开快捷键面板 · : side | details | theme <名称> | vim on|off | help',
+  'command.help': 'Vim 键位：j/k 移动 · h/l 折叠工具行 · yy 复制当前行 · Enter 激活 · gg/G 首/尾 · Ctrl+d/u 半页滚动 · zz/zt/zb 光标居中/置顶/置底 · Ctrl+j/k 切换会话 · g ? 打开按键绑定设置 · : side | details | theme <名称> | vim on|off | help',
+  'command.helpBody': 'j/k 移动 · h/l 折叠工具行 · yy 复制当前行 · Enter 激活 · gg/G 首/尾 · Ctrl+d/u 半页 · zz/zt/zb 居中/置顶/置底 · Ctrl+j/k 切换会话 · g ? 打开按键绑定设置 · : side | details | theme <名称> | vim on|off | help',
   'command.noop': '这里没有可操作的内容',
-  // keymap editor dialog
-  'keymap.title': '快捷键设置',
-  'keymap.close': '关闭',
+  // keymap editor settings page
+  'keymap.title': 'Vim 按键绑定',
+  'keymap.intro': '自定义各模式下的按键绑定；改绑、删除或一键恢复默认。在会话中按 g ? 可快速打开本页。',
   'keymap.rebind': '改绑',
   'keymap.delete': '删除',
   'keymap.reset': '恢复默认',
@@ -53,12 +53,12 @@ export const zh = {
   'action.toggle-sidebar': '切换侧栏',
   'action.toggle-details': '切换详情',
   'action.goto-conversation': '跳转到会话',
+  'action.session-next': '切换下一个会话',
+  'action.session-prev': '切换上一个会话',
   'action.command-line': '进入命令模式',
   'action.escape': '返回普通模式',
   'action.toggle-enabled': '启用/停用 Vim',
-  'action.keymap-editor': '打开快捷键面板',
-  // floating button
-  'floatingButton.label': '打开快捷键设置',
+  'action.keymap-editor': '打开按键绑定设置',
 } satisfies Record<string, string>
 
 /** The vim namespace key union. */
@@ -79,12 +79,12 @@ export const en = {
   'command.vimOff': 'vim disabled',
   'command.themeApplied': 'theme: {theme}',
   'command.themeUnknown': 'unknown theme: {theme}',
-  'command.help': 'Vim keys: j/k move, h/l fold tool rows, i/a/A/o focus composer, yy copy row, Enter activate, gg/G first/last, Ctrl+d/u page, zz/zt/zb scroll cursor, g ? open keymap, : side | details | theme <name> | vim on|off | help',
-  'command.helpBody': 'j/k move · h/l fold tool rows · i/a/A/o focus composer · yy copy row · Enter activate · gg/G first/last · Ctrl+d/u half-page · zz/zt/zb center/top/bottom · g ? open keymap · : side | details | theme <name> | vim on|off | help',
+  'command.help': 'Vim keys: j/k move, h/l fold tool rows, yy copy row, Enter activate, gg/G first/last, Ctrl+d/u page, zz/zt/zb scroll cursor, Ctrl+j/k switch session, g ? open keybindings, : side | details | theme <name> | vim on|off | help',
+  'command.helpBody': 'j/k move · h/l fold tool rows · yy copy row · Enter activate · gg/G first/last · Ctrl+d/u half-page · zz/zt/zb center/top/bottom · Ctrl+j/k switch session · g ? open keybindings · : side | details | theme <name> | vim on|off | help',
   'command.noop': 'nothing to do here',
-  // keymap editor dialog
-  'keymap.title': 'Keymap settings',
-  'keymap.close': 'Close',
+  // keymap editor settings page
+  'keymap.title': 'Vim keybindings',
+  'keymap.intro': 'Customize keybindings per mode — rebind, remove, or reset to defaults. Press g ? in a conversation to jump here.',
   'keymap.rebind': 'Rebind',
   'keymap.delete': 'Remove',
   'keymap.reset': 'Reset defaults',
@@ -117,12 +117,12 @@ export const en = {
   'action.toggle-sidebar': 'Toggle sidebar',
   'action.toggle-details': 'Toggle details',
   'action.goto-conversation': 'Go to conversation',
+  'action.session-next': 'Next session',
+  'action.session-prev': 'Previous session',
   'action.command-line': 'Enter command mode',
   'action.escape': 'Back to normal mode',
   'action.toggle-enabled': 'Toggle vim on/off',
-  'action.keymap-editor': 'Open keymap panel',
-  // floating button
-  'floatingButton.label': 'Open keymap settings',
+  'action.keymap-editor': 'Open keybindings settings',
 } satisfies Record<VimKey, string>
 
 /** Dictionary namespace owned by this plugin. */

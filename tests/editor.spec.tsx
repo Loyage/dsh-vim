@@ -1,7 +1,8 @@
 /**
- * Keymap editor integration specs: `g ?` opens/closes the dialog, Escape
- * closes it, normal-mode actions are inert while it is open, the recording
- * gate keeps captured keys away from vim, and the engine editing API
+ * Keymap editor integration specs: `g ?` opens the editor gate (the editor
+ * itself lives in the settings panel, so the gate clears on Escape),
+ * normal-mode actions are inert while it is open, the recording gate keeps
+ * captured keys away from vim, and the engine editing API
  * (bind/unbind/rebind/reset) persists overrides and refreshes the merged
  * keymap both on the engine and in the publishable state store.
  */
@@ -82,22 +83,26 @@ describe('keymap editor', () => {
     expect(DEFAULT_KEYMAP.normal['g ?']).toBe('keymap-editor')
   })
 
-  it('g ? opens the dialog and g ? again closes it', () => {
+  it('g ? opens the editor and Escape releases the gate', () => {
     const { engine } = makeBench()
     openEditor()
     expect(engine.state.getSnapshot().keymapOpen).toBe(true)
+    // Open-only: pressing `g ?` again while the editor is on screen must not
+    // ungates the router (the section unmount owns the close transition).
     openEditor()
-    expect(engine.state.getSnapshot().keymapOpen).toBe(false)
+    expect(engine.state.getSnapshot().keymapOpen).toBe(true)
+    key(document, { key: 'Escape' })
+    expect(engine.keymapOpen).toBe(false)
   })
 
-  it('Escape closes the dialog', () => {
+  it('Escape closes the editor gate', () => {
     const { engine } = makeBench()
     openEditor()
     key(document, { key: 'Escape' })
     expect(engine.keymapOpen).toBe(false)
   })
 
-  it('blocks normal-mode actions while the dialog is open', () => {
+  it('blocks normal-mode actions while the editor gate is open', () => {
     const { engine } = makeBench()
     openEditor()
     key(document, { key: 'j' })

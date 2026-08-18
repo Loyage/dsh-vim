@@ -19,14 +19,14 @@ Extracted from `packages/client/ui-vim` in the DeepSeek Harness repository
 | `h` / `l` | Fold / unfold tool row |
 | `Ctrl+d` / `Ctrl+u` | Half-page down / up |
 | `z z` / `z t` / `z b` | Scroll cursor center / top / bottom |
-| `i` / `a` / `I` / `A` / `o` | Focus composer (insert / append / start / end / newline) |
 | `y y` | Copy current row |
 | `Enter` | Activate current row |
 | `Ctrl+1` / `Ctrl+2` | Toggle sidebar / details |
 | `g s` / `g d` / `g c` | Toggle sidebar / details / goto conversation |
+| `Ctrl+j` / `Ctrl+k` | Next / previous session (stops at the list edges) |
 | `:` | Enter command mode |
-| `Esc` / `Ctrl+[` | Back to normal mode |
-| `g ?` | Open the keymap editor (list + customize every binding) |
+| `Esc` | Back to normal mode (only Esc; `Ctrl+[` is intentionally unbound) |
+| `g ?` | Open the keybindings settings page (list + customize every binding) |
 
 Command mode (`:`):
 
@@ -38,16 +38,17 @@ Command mode (`:`):
 | `vim on` / `vim off` | Enable / disable vim keys |
 | `help` / `h` | Show key help |
 
-## Keymap editor
+## Keybindings settings page
 
-Press `g ?` (normal mode) to open the keymap editor dialog: it lists every
+Press `g ?` (normal mode) to open the settings panel on the **Vim keybindings**
+page (also reachable via the sidebar gear → settings nav): it lists every
 binding of the current mode with its action, lets you rebind an action by
 pressing the new key sequence (multi-key combos like `g g` work; commit happens
 after a short pause), remove a binding, or restore the built-in keymap in one
 click. All changes persist to the durable `ui-vim.keymap` settings section, so
 they survive reloads and can be edited by hand in `settings.yaml` (see
-[`docs/adapter.md`](docs/adapter.md)). While the dialog is open only `g ?` and
-`Esc` act; `Esc` also cancels a rebind capture.
+[`docs/adapter.md`](docs/adapter.md)). While the page is on screen only `g ?`
+and `Esc` act; `Esc` also cancels a rebind capture.
 
 ## Install / usage
 
@@ -83,8 +84,8 @@ To enable vim-style keyboard navigation in your DeepSeek Harness Web GUI:
    dsh --profile web
    ```
 
-   Press `g ?` in normal mode to open the keymap editor and customize
-   bindings. Vim mode is enabled by default; toggle it with `:vim off` or
+   Press `g ?` in normal mode to open the keybindings settings page and
+   customize bindings. Vim mode is enabled by default; toggle it with `:vim off` or
    `:vim on` in command mode.
 
 ### Configuration

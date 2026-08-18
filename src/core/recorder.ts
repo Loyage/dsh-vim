@@ -2,7 +2,7 @@
  * KeyRecorder: capture-phase key listener for the keymap dialog's "rebind"
  * flow. Normalizes keydowns to keymap tokens (the same `tokenOf` the router
  * uses), accumulates multi-key sequences with the router's sequence timeout,
- * commits the captured sequence on pause, and cancels on Esc/Ctrl+[. While a
+ * commits the captured sequence on pause, and cancels on Esc. While a
  * recorder is active the engine keeps the router gated (`engine.recording`),
  * so captured keys never reach vim actions.
  */
@@ -16,7 +16,7 @@ export interface KeyRecorderCallbacks {
   onChange(tokens: string[]): void
   /** Idle timeout elapsed: the captured sequence is final. */
   onCommit(sequence: string): void
-  /** Esc/Ctrl+[ pressed: recording aborted, nothing committed. */
+  /** Esc pressed: recording aborted, nothing committed. */
   onCancel(): void
 }
 
@@ -48,8 +48,12 @@ export class KeyRecorder {
 
   private onKeyDown(event: KeyboardEvent): void {
     const token = tokenOf(event)
-    if (token === 'Esc' || token === 'Ctrl+[') {
+    if (token === 'Esc') {
+      // Capture-phase ownership: the settings shell closes its dialog on
+      // document Escape, so cancel must swallow the event entirely — a
+      // recording session stays on screen when the user aborts it.
       event.preventDefault()
+      event.stopPropagation()
       this.stop()
       this.callbacks.onCancel()
       return

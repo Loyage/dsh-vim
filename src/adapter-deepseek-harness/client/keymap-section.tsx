@@ -1,27 +1,29 @@
 /**
- * VimKeymapDialog: the keymap editor modal registered into the frame-wide
- * `shell.overlay` slot. Lists every binding of the current mode (merged
- * defaults + user overrides), rebinds an action by recording the new key
- * sequence (multi-key with the router's sequence timeout), removes bindings,
- * and restores the built-in keymap. The engine keeps the router gated while
- * the dialog is open (only `g ?` and Escape act) and while a sequence is
- * being recorded, so editing never fires vim actions behind the dialog.
+ * VimKeymapSection: the keybinding editor registered as the `keybindings`
+ * page of the settings panel (`settings.section` slot). Lists every binding
+ * of the current mode (merged defaults + user overrides), rebinds an action
+ * by recording the new key sequence (multi-key with the router's sequence
+ * timeout), removes bindings, and restores the built-in keymap. The engine
+ * keeps the router gated while the section is on screen (mount sets
+ * `keymapOpen`, unmount clears it) and while a sequence is being recorded,
+ * so editing never fires vim actions behind the settings dialog.
  */
 
 import { useEffect, useRef, useState } from 'react'
-import type { SnapshotSelectorHook, TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
 import type { VimActionId } from '../../core/keymap.ts'
 import { bindingConflict, isShadowedSequence } from '../../core/keymap-edit.ts'
 import { KeyRecorder } from '../../core/recorder.ts'
 import type { VimMode, VimState } from '../../core/types.ts'
 import type { VimKey } from './locales.ts'
-import css from './keymap-dialog.module.css'
+import css from './keymap-section.module.css'
 
 /** Business face injected by the ui-vim registration. */
-export interface VimKeymapDialogInjected {
+export interface VimKeymapSectionInjected {
   /** Selector hook bound to the engine's state store. */
   useVimState: SnapshotSelectorHook<VimState>
-  /** Open/close the dialog (the engine's `keymap-editor` action drives it too). */
+  /** Gate the router while the section is visible (mount/unmount). */
   setKeymapOpen(open: boolean): void
   /** Gate the router while a new sequence is being recorded. */
   setKeyRecording(active: boolean): void
@@ -34,7 +36,7 @@ export interface VimKeymapDialogInjected {
 }
 
 /** Full props: the injected face plus the slot-synthesized translate seat. */
-export type VimKeymapDialogProps = VimKeymapDialogInjected & { t: TranslateNS<'vim'> }
+export type VimKeymapSectionProps = VimKeymapSectionInjected & PropsLocale<'vim'>
 
 /** The modes with editable bindings (command mode has none). */
 const EDITABLE_MODES: VimMode[] = ['normal', 'insert']
@@ -69,6 +71,8 @@ const ACTION_LABEL_KEYS: Record<VimActionId, VimKey> = {
   'toggle-sidebar': 'action.toggle-sidebar',
   'toggle-details': 'action.toggle-details',
   'goto-conversation': 'action.goto-conversation',
+  'session-next': 'action.session-next',
+  'session-prev': 'action.session-prev',
   'command-line': 'action.command-line',
   'escape': 'action.escape',
   'toggle-enabled': 'action.toggle-enabled',
@@ -84,18 +88,16 @@ interface Recording {
 }
 
 /**
- * Render the keymap editor modal (null unless open).
+ * Render the keybindings settings page.
  * @param props - injected store hook + engine callbacks + translate seat.
  */
-export function VimKeymapDialog({ useVimState, setKeymapOpen, setKeyRecording, rebindAction, unbindSequence, resetKeymap, t }: VimKeymapDialogProps) {
-  const open = useVimState(s => s.keymapOpen)
+export function VimKeymapSection({ useVimState, setKeymapOpen, setKeyRecording, rebindAction, unbindSequence, resetKeymap, t }: VimKeymapSectionProps) {
   const keymap = useVimState(s => s.keymap)
   const [tab, setTab] = useState<VimMode>('normal')
   const [recording, setRecording] = useState<Recording | null>(null)
   const [captured, setCaptured] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
-  const dialogRef = useRef<HTMLDivElement>(null)
   const recorderRef = useRef<KeyRecorder | null>(null)
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -108,16 +110,12 @@ export function VimKeymapDialog({ useVimState, setKeymapOpen, setKeyRecording, r
     setCaptured([])
   }
 
-  // Focus the dialog when it opens; clear transient state when it closes.
+  // The router stays gated while this page is on screen, so typing and
+  // clicking in the editor never fires vim actions behind the dialog.
   useEffect(() => {
-    if (open) {
-      dialogRef.current?.focus()
-      return
-    }
-    stopRecording()
-    setError(null)
-    setConfirmReset(false)
-  }, [open])
+    setKeymapOpen(true)
+    return () => { setKeymapOpen(false) }
+  }, [setKeymapOpen])
 
   // Unmount safety: never leave the router gated or a timer pending.
   useEffect(() => () => {
@@ -181,83 +179,68 @@ export function VimKeymapDialog({ useVimState, setKeymapOpen, setKeyRecording, r
     resetKeymap()
   }
 
-  if (!open) return null
-
   const entries = Object.entries(keymap[tab])
 
   return (
-    <div className={css.overlay} data-vim-keymap-dialog>
-      <div
-        className={css.dialog}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t('keymap.title')}
-        tabIndex={-1}
-        ref={dialogRef}
-      >
-        <header className={css.header}>
-          <h2 className={css.title}>{t('keymap.title')}</h2>
-          <button type="button" className={css.close} onClick={() => { setError(null); setKeymapOpen(false) }}>
-            {t('keymap.close')}
+    <div className={css.section} data-vim-keymap-section>
+      <h2 className={css.heading}>{t('keymap.title')}</h2>
+      <p className={css.intro}>{t('keymap.intro')}</p>
+      <div className={css.tabs} role="tablist" aria-label={t('keymap.title')}>
+        {EDITABLE_MODES.map(mode => (
+          <button
+            key={mode}
+            type="button"
+            role="tab"
+            aria-selected={tab === mode}
+            className={tab === mode ? css.tabActive : css.tab}
+            onClick={() => { stopRecording(); setTab(mode); setError(null) }}
+          >
+            {t(MODE_TAB_KEYS[mode])}
           </button>
-        </header>
-        <div className={css.tabs} role="tablist" aria-label={t('keymap.title')}>
-          {EDITABLE_MODES.map(mode => (
-            <button
-              key={mode}
-              type="button"
-              role="tab"
-              aria-selected={tab === mode}
-              className={tab === mode ? css.tabActive : css.tab}
-              onClick={() => { stopRecording(); setTab(mode); setError(null) }}
-            >
-              {t(MODE_TAB_KEYS[mode])}
-            </button>
-          ))}
-        </div>
-        {entries.length === 0 ? (
-          <p className={css.empty}>{t('keymap.emptyMode')}</p>
-        ) : (
-          <ul className={css.list}>
-            {entries.map(([sequence, action]) => {
-              const isRecording = recording?.sequence === sequence
-              return (
-                <li key={sequence} className={isRecording ? css.rowRecording : css.row}>
-                  <span className={css.kbd}>{sequence}</span>
-                  <span className={css.action}>{t(ACTION_LABEL_KEYS[action])}</span>
-                  <span className={css.controls}>
-                    {isRecording ? (
-                      <>
-                        <span className={css.capture} data-recording="true">
-                          {captured.length > 0 ? captured.join(' ') : t('keymap.recording')}
-                        </span>
-                        <button type="button" className={css.button} onClick={stopRecording}>
-                          {t('keymap.cancel')}
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button type="button" className={css.button} onClick={() => startRecording(sequence, action)}>
-                          {t('keymap.rebind')}
-                        </button>
-                        <button type="button" className={css.button} onClick={() => handleDelete(sequence)}>
-                          {t('keymap.delete')}
-                        </button>
-                      </>
-                    )}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        {recording !== null && <p className={css.hint}>{t('keymap.recordingHint')}</p>}
-        {error !== null && <p className={css.error} role="alert">{error}</p>}
-        <footer className={css.footer}>
-          <button type="button" className={css.reset} onClick={handleReset}>
-            {confirmReset ? t('keymap.resetConfirm') : t('keymap.reset')}
-          </button>
-        </footer>
+        ))}
+      </div>
+      {entries.length === 0 ? (
+        <p className={css.empty}>{t('keymap.emptyMode')}</p>
+      ) : (
+        <ul className={css.list}>
+          {entries.map(([sequence, action]) => {
+            const isRecording = recording?.sequence === sequence
+            return (
+              <li key={sequence} className={isRecording ? css.rowRecording : css.row}>
+                <span className={css.kbd}>{sequence}</span>
+                <span className={css.action}>{t(ACTION_LABEL_KEYS[action])}</span>
+                <span className={css.controls}>
+                  {isRecording ? (
+                    <>
+                      <span className={css.capture} data-recording="true">
+                        {captured.length > 0 ? captured.join(' ') : t('keymap.recording')}
+                      </span>
+                      <button type="button" className={css.button} onClick={stopRecording}>
+                        {t('keymap.cancel')}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className={css.button} onClick={() => startRecording(sequence, action)}>
+                        {t('keymap.rebind')}
+                      </button>
+                      <button type="button" className={css.button} onClick={() => handleDelete(sequence)}>
+                        {t('keymap.delete')}
+                      </button>
+                    </>
+                  )}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {recording !== null && <p className={css.hint}>{t('keymap.recordingHint')}</p>}
+      {error !== null && <p className={css.error} role="alert">{error}</p>}
+      <div className={css.footer}>
+        <button type="button" className={css.reset} onClick={handleReset}>
+          {confirmReset ? t('keymap.resetConfirm') : t('keymap.reset')}
+        </button>
       </div>
     </div>
   )

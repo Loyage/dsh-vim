@@ -45,6 +45,7 @@ function makeBench() {
     closeDetails: vi.fn(),
   } as unknown as VimLayout
   const theme = { setTheme: vi.fn() } as unknown as VimTheme
+  const onSwitchSession = vi.fn()
   const tConversation: VimTranslate = (key: string) => (key === 'copy' ? 'Copy' : key)
   const t: VimTranslate = (key: string, params?: Record<string, unknown>) => {
     if (key === 'command.themeApplied') return `theme:${String(params?.theme)}`
@@ -53,11 +54,11 @@ function makeBench() {
     if (key === 'command.vimOff') return 'OFF'
     return key
   }
-  const deps: VimDeps = { layout, theme, tConversation, t, settings }
+  const deps: VimDeps = { layout, theme, tConversation, t, settings, onSwitchSession }
   const engine = new VimEngine(deps)
   const dispose = engine.attach()
   liveEngines.push(dispose)
-  return { engine, dispose, layout, theme, set, settingsStore }
+  return { engine, dispose, layout, theme, set, settingsStore, onSwitchSession }
 }
 
 /** Every attach() from this spec file, disposed between tests to avoid listener accumulation. */
@@ -143,18 +144,27 @@ describe('VimKeyboard router', () => {
     expect(engine.state.getSnapshot().cursorKey).toBeNull()
   })
 
-  it('composer focus gestures enter insert mode and pass keys through', () => {
+  it('insert mode passes keys through and Escape returns to normal', () => {
     const { engine } = makeBench()
     const textarea = document.querySelector('textarea') as HTMLTextAreaElement
-    key(document, { key: 'A' })
+    // The focus-insert bindings were removed from the defaults; entering
+    // insert mode happens through a real focusin on an editable.
+    textarea.focus()
     expect(engine.mode).toBe('insert')
-    expect(document.activeElement).toBe(textarea)
     // Insert mode: 'j' must NOT move the cursor.
     key(document, { key: 'j' })
     expect(engine.state.getSnapshot().cursorKey).toBeNull()
     key(document, { key: 'Escape' })
     expect(engine.mode).toBe('normal')
     expect(document.activeElement).toBe(document.body)
+  })
+
+  it('Ctrl+j/k switch sessions through the host hook', () => {
+    const { onSwitchSession } = makeBench()
+    key(document, { key: 'j', ctrlKey: true })
+    expect(onSwitchSession).toHaveBeenCalledWith(1)
+    key(document, { key: 'k', ctrlKey: true })
+    expect(onSwitchSession).toHaveBeenCalledWith(-1)
   })
 
   it('a focused editable enters insert mode through focusin', () => {

@@ -95,6 +95,13 @@ export interface VimDeps {
   settings: VimSettingsScope
   /** DOM adapter; defaults to the DeepSeek Harness selectors when omitted. */
   dom?: VimDom
+  /** Host hook fired when the `keymap-editor` action opens the editor
+   *  (hosts bring the editor surface into view). */
+  onKeymapEditorOpen?: () => void
+  /** Host hook fired by `session-next`/`session-prev` (Ctrl+j/k): move the
+   *  current session one step in the session list. `1` = next (down),
+   *  `-1` = previous (up). */
+  onSwitchSession?: (direction: 1 | -1) => void
 }
 
 /** DOM access surface used by the engine. */

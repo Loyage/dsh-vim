@@ -1,55 +1,58 @@
 /* Vim mode pill — floats bottom-right above every column. The overlay layer
-   is click-through; the pill opts back into pointer events. */
+   is click-through; the pill opts back into pointer events. Matches the
+   dialog's dark semi-transparent aesthetic. */
 
 .pill {
   position: absolute;
-  right: 12px;
+  right: 14px;
   bottom: 12px;
-  z-index: 1;
+  z-index: 10;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   max-width: min(560px, calc(100vw - 24px));
-  padding: 3px 10px;
-  border-radius: 999px;
-  font: 600 11px/1.6 var(--dsw-font-sans, ui-sans-serif, system-ui, sans-serif);
+  padding: 4px 12px;
+  border-radius: 10px;
+  font: 600 11px/1.6 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   letter-spacing: 0.04em;
-  color: var(--dsw-alias-label-secondary);
-  background: var(--dsw-alias-bg-overlay);
-  border: 1px solid var(--dsw-alias-border-l2);
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  color: #d4d4d8;
+  background: rgba(28, 28, 30, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(8px);
   pointer-events: auto;
   user-select: none;
 }
 
 .mode {
-  color: var(--dsw-alias-state-business-primary);
+  color: #818cf8;
   white-space: nowrap;
 }
 
 .pill[data-vim-mode='insert'] .mode {
-  color: var(--dsw-alias-state-success-primary);
+  color: #4ade80;
 }
 
 .pill[data-vim-mode='command'] .mode {
-  color: var(--dsw-alias-state-warn-primary);
+  color: #fbbf24;
 }
 
 .pill[data-vim-mode='disabled'] .mode {
-  color: var(--dsw-alias-label-tertiary);
+  color: #71717a;
 }
 
 .kind {
   white-space: nowrap;
-  opacity: 0.75;
+  color: #71717a;
 }
 
 .command {
-  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: 'SF Mono', 'Cascadia Code', 'Fira Code', 'JetBrains Mono', ui-monospace, monospace;
   font-weight: 400;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: #a1a1aa;
 }
 
 .command::after {
@@ -62,7 +65,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  opacity: 0.9;
+  color: #a1a1aa;
 }
 
 @keyframes vim-blink {
@@ -73,7 +76,7 @@
 
 /* The vim cursor row outline (foreign rows carry data-vim-cursor). */
 :global([data-vim-cursor]) {
-  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline: 2px solid rgba(99, 102, 241, 0.6);
   outline-offset: -2px;
   border-radius: 6px;
 }

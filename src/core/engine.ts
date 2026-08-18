@@ -117,10 +117,19 @@ export class VimEngine {
       case 'toggle-sidebar': this.toggleSidebar(); break
       case 'toggle-details': this.toggleDetails(); break
       case 'goto-conversation': this.gotoConversation(); break
+      case 'session-next': this.deps.onSwitchSession?.(1); break
+      case 'session-prev': this.deps.onSwitchSession?.(-1); break
       case 'command-line': this.setMode('command'); break
       case 'escape': this.handleEscape(); break
       case 'toggle-enabled': this.setEnabled(!this.enabled); break
-      case 'keymap-editor': this.toggleKeymapEditor(); break
+      // Open-only: the editor lives in the settings panel, so the gate is
+      // cleared by the section unmount (closing the panel / leaving the
+      // page), never by pressing `g ?` again while it is on screen. The
+      // host hook brings the editor surface into view (best-effort).
+      case 'keymap-editor':
+        this.setKeymapOpen(true)
+        this.deps.onKeymapEditorOpen?.()
+        break
     }
   }
 
@@ -164,12 +173,7 @@ export class VimEngine {
     this.state.update((draft) => { draft.keymapOpen = open })
   }
 
-  /** Toggle the keymap editor dialog (the `keymap-editor` action). */
-  toggleKeymapEditor(): void {
-    this.setKeymapOpen(!this.keymapOpen)
-  }
-
-  /** Gate the router while the dialog records a new key sequence. */
+  /** Gate the router while the editor records a new key sequence. */
   setRecording(recording: boolean): void {
     this.recording = recording
   }
