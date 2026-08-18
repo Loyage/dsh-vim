@@ -90,6 +90,11 @@ shell data hooks:
 - `[data-composer-card] textarea` / `[data-input-scroll] textarea`
 - `[data-sidebar-collapsed]`
 - `[data-details-collapsed]`
+- `[data-shell-overlay]` (frame anchor: its parent is the three-column frame, whose first three children are the sidebar / conversation / details columns)
+- `[role="tree"] [role="treeitem"]` (session tree: group headers carry `aria-expanded`, sessions carry `aria-selected`)
+
+Panel focus paints plugin-owned markers consumed by the shipped CSS:
+`data-vim-panel-focus` (column ring) and `data-vim-panel-selected` (tree cursor row).
 
 These hooks are not a public API; pin the adapter to a harness commit/version
 and verify after upgrading.

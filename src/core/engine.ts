@@ -396,7 +396,17 @@ export class VimEngine {
       draft.panelFocus = panel
       draft.panelCursor = -1
     })
-    if (panel === 'sessions') this.panelCursorSeed()
+    if (panel === 'sessions') {
+      // A collapsed sidebar renders a rail instead of the session tree: open
+      // it first, then seed the cursor once the tree is mounted (double rAF
+      // clears the React render; a missing tree just leaves j/k to seed).
+      if (this.dom.sidebarCollapsed()) {
+        this.deps.layout.toggleSidebar()
+        requestAnimationFrame(() => requestAnimationFrame(() => this.panelCursorSeed()))
+      } else {
+        this.panelCursorSeed()
+      }
+    }
   }
 
   /** Seed the panel cursor on the current session's row (first row when absent). */

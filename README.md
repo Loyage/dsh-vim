@@ -23,7 +23,7 @@ Extracted from `packages/client/ui-vim` in the DeepSeek Harness repository
 | `Enter` | Activate current row |
 | `Ctrl+1` / `Ctrl+2` | Toggle sidebar / details |
 | `g s` / `g d` / `g c` | Toggle sidebar / details / goto conversation |
-| `Ctrl+j` / `Ctrl+k` | Next / previous session (stops at the list edges) |
+| `Ctrl+h` / `Ctrl+l` | Focus panel left / right (sessions · conversation · details; stops at edges). On the session list `j`/`k` pick a session, `Enter` opens it |
 | `:` | Enter command mode |
 | `Esc` | Back to normal mode (only Esc; `Ctrl+[` is intentionally unbound) |
 | `g ?` | Open the keybindings settings page (list + customize every binding) |
