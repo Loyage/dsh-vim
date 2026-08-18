@@ -27,6 +27,8 @@ export const INITIAL_VIM_STATE: VimState = {
   message: null,
   keymapOpen: false,
   keymap: DEFAULT_KEYMAP,
+  panelFocus: null,
+  panelCursor: -1,
 }
 
 /** The engine's publishable snapshot store. */

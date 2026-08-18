@@ -10,7 +10,7 @@ import { createVimDom, type VimDomConfig } from './dom.ts'
 import * as keymapEdit from './keymap-edit.ts'
 import { ctrlTokensOf, DEFAULT_KEYMAP, mergeKeymap, type VimActionId, type VimKeymap, type VimKeymapOverrides } from './keymap.ts'
 import { createVimStateStore, type VimStateStore } from './state.ts'
-import type { ComposerFocusKind, VimDeps, VimMode, VimSettings } from './types.ts'
+import type { ComposerFocusKind, PanelFocus, VimDeps, VimMode, VimSettings } from './types.ts'
 import { VIM_KEYMAP_FIELD } from './types.ts'
 import { VimKeyboard } from './router.ts'
 
@@ -59,6 +59,11 @@ export class VimEngine {
 
   get keymap(): VimKeymap {
     return this.mergedKeymap
+  }
+
+  /** The focused panel (null = normal message navigation). */
+  get panelFocus(): PanelFocus | null {
+    return this.state.getSnapshot().panelFocus
   }
 
   /** Ctrl+<token> set registered by the current keymap (router arbitration). */
@@ -117,8 +122,8 @@ export class VimEngine {
       case 'toggle-sidebar': this.toggleSidebar(); break
       case 'toggle-details': this.toggleDetails(); break
       case 'goto-conversation': this.gotoConversation(); break
-      case 'session-next': this.deps.onSwitchSession?.(1); break
-      case 'session-prev': this.deps.onSwitchSession?.(-1); break
+      case 'panel-left': this.panelFocusMove(-1); break
+      case 'panel-right': this.panelFocusMove(1); break
       case 'command-line': this.setMode('command'); break
       case 'escape': this.handleEscape(); break
       case 'toggle-enabled': this.setEnabled(!this.enabled); break
@@ -363,6 +368,102 @@ export class VimEngine {
     if (active instanceof HTMLElement && active !== document.body && !this.dom.editableFocused()) active.blur()
     const row = this.currentRow()
     if (row !== null) this.dom.scrollRowIntoView(row, 'nearest')
+  }
+
+  // ── panel focus (Ctrl+h/l) ────────────────────────────────────────────────
+
+  /** Panel order for h/l movement; a null focus sits at the conversation position. */
+  private static readonly PANEL_ORDER: readonly PanelFocus[] = ['sessions', 'conversation', 'details']
+
+  /** Move the keyboard focus between panels (1 = right, -1 = left); stops at edges. */
+  panelFocusMove(direction: 1 | -1): void {
+    const current = this.state.getSnapshot().panelFocus
+    if (current === null) {
+      // Enter panel mode from the conversation position: h → sessions, l → details.
+      this.panelEnter(direction === -1 ? 'sessions' : 'details')
+      return
+    }
+    const index = VimEngine.PANEL_ORDER.indexOf(current)
+    if (index === -1) return
+    const next = VimEngine.PANEL_ORDER[index + direction]
+    if (next !== undefined) this.panelEnter(next)
+  }
+
+  /** Focus `panel`: paint the ring, seed the session-tree cursor when entering sessions. */
+  private panelEnter(panel: PanelFocus): void {
+    this.dom.paintPanelFocus(panel)
+    this.state.update((draft) => {
+      draft.panelFocus = panel
+      draft.panelCursor = -1
+    })
+    if (panel === 'sessions') this.panelCursorSeed()
+  }
+
+  /** Seed the panel cursor on the current session's row (first row when absent). */
+  private panelCursorSeed(): void {
+    const rows = this.dom.sessionTreeRows()
+    if (rows.length === 0) return
+    this.panelCursorPlace(rows, this.dom.sessionTreeCurrentIndex(rows))
+  }
+
+  /** Move the session-tree cursor (j/k). */
+  panelCursorMove(direction: 1 | -1): void {
+    if (this.state.getSnapshot().panelFocus !== 'sessions') return
+    const rows = this.dom.sessionTreeRows()
+    if (rows.length === 0) return
+    const current = this.state.getSnapshot().panelCursor
+    const index = current < 0
+      ? (direction === 1 ? 0 : rows.length - 1)
+      : Math.max(0, Math.min(rows.length - 1, current + direction))
+    this.panelCursorPlace(rows, index)
+  }
+
+  /** Activate the cursor row: open a session, or toggle a workspace group. */
+  panelActivate(): void {
+    if (this.state.getSnapshot().panelFocus !== 'sessions') return
+    const rows = this.dom.sessionTreeRows()
+    const index = this.state.getSnapshot().panelCursor
+    const row = rows[Math.max(0, Math.min(rows.length - 1, index))]
+    if (row === undefined) return
+    if (this.dom.isSessionGroupRow(row)) {
+      // React re-renders the tree; re-paint the cursor row next frame.
+      row.click()
+      requestAnimationFrame(() => this.panelCursorRefresh())
+    } else {
+      // Opens the session through the row's own onClick.
+      row.click()
+      // Focus returns to the conversation panel (decision Q3=A).
+      this.panelExit()
+    }
+  }
+
+  /** Re-paint the cursor row after the tree re-rendered (group collapse/expand). */
+  private panelCursorRefresh(): void {
+    if (this.state.getSnapshot().panelFocus !== 'sessions') return
+    const rows = this.dom.sessionTreeRows()
+    if (rows.length === 0) return
+    const index = Math.max(0, Math.min(rows.length - 1, this.state.getSnapshot().panelCursor))
+    this.panelCursorPlace(rows, index)
+  }
+
+  /** Place the panel cursor on `rows[index]` (clamped). */
+  private panelCursorPlace(rows: HTMLElement[], index: number): void {
+    const row = rows[Math.max(0, Math.min(rows.length - 1, index))]
+    if (row === undefined) return
+    this.dom.paintPanelCursor(row)
+    this.dom.scrollRowIntoView(row, 'nearest')
+    this.state.update((draft) => { draft.panelCursor = index })
+  }
+
+  /** Exit panel mode: clear the ring and cursor, back to normal navigation. */
+  panelExit(): void {
+    if (this.state.getSnapshot().panelFocus === null) return
+    this.dom.paintPanelFocus(null)
+    this.dom.paintPanelCursor(null)
+    this.state.update((draft) => {
+      draft.panelFocus = null
+      draft.panelCursor = -1
+    })
   }
 
   private handleEscape(): void {

@@ -5,7 +5,7 @@
  * their own contract.
  */
 
-import type { VimDom } from './types.ts'
+import type { PanelFocus, VimDom } from './types.ts'
 
 /** Selector contract used by {@link createVimDom}. */
 export interface VimDomConfig {
@@ -25,6 +25,10 @@ export interface VimDomConfig {
   readonly detailsCollapsedSelector: string
   /** Editable surfaces that switch the engine into insert mode. */
   readonly editableSelector: string
+  /** Session-tree rows live under this role inside the sessions panel column. */
+  readonly sessionTreeSelector: string
+  /** The frame overlay layer; its parent element is the three-column frame. */
+  readonly panelOverlaySelector: string
 }
 
 /** The DeepSeek Harness web shell's data-* hooks. */
@@ -37,6 +41,8 @@ export const DSH_VIM_DOM_CONFIG: VimDomConfig = {
   sidebarCollapsedSelector: '[data-sidebar-collapsed]',
   detailsCollapsedSelector: '[data-details-collapsed]',
   editableSelector: 'textarea, input, [contenteditable="true"], [role="textbox"]',
+  sessionTreeSelector: '[role="tree"]',
+  panelOverlaySelector: '[data-shell-overlay]',
 }
 
 /** Build a DOM adapter from a selector contract. */
@@ -153,6 +159,59 @@ export function createVimDom(config: VimDomConfig = DSH_VIM_DOM_CONFIG): VimDom 
     scroller.scrollTop += direction * (scroller.clientHeight / 2)
   }
 
+  /** The three-column frame (sidebar | conversation | details) that hosts the overlay layer. */
+  function frame(): HTMLElement | null {
+    return document.querySelector<HTMLElement>(config.panelOverlaySelector)?.parentElement ?? null
+  }
+
+  /** The frame column element for a panel; children order is sidebar, center, details. */
+  function panelColumn(panel: PanelFocus): HTMLElement | null {
+    const host = frame()
+    if (host === null) return null
+    const index = panel === 'sessions' ? 0 : panel === 'conversation' ? 1 : 2
+    const col = host.children[index]
+    return col instanceof HTMLElement ? col : null
+  }
+
+  /** Mark/unmark the focused panel column (ring comes from plugin CSS). */
+  function paintPanelFocus(panel: PanelFocus | null): void {
+    for (const col of document.querySelectorAll<HTMLElement>('[data-vim-panel-focus]')) {
+      delete col.dataset.vimPanelFocus
+    }
+    if (panel !== null) {
+      const col = panelColumn(panel)
+      if (col !== null) col.dataset.vimPanelFocus = panel
+    }
+  }
+
+  /** Session-tree rows in document order, scoped to the sessions panel column. */
+  function sessionTreeRows(): HTMLElement[] {
+    const col = panelColumn('sessions')
+    if (col === null) return []
+    return Array.from(col.querySelectorAll<HTMLElement>(`${config.sessionTreeSelector} [role="treeitem"]`))
+  }
+
+  /** Index of the current session's row (aria-selected); first row when absent. */
+  function sessionTreeCurrentIndex(rows: HTMLElement[]): number {
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i]?.getAttribute('aria-selected') === 'true') return i
+    }
+    return 0
+  }
+
+  /** True when the row is a workspace group header (collapsible). */
+  function isSessionGroupRow(row: HTMLElement): boolean {
+    return row.hasAttribute('aria-expanded')
+  }
+
+  /** Mark/unmark the panel-cursor row. */
+  function paintPanelCursor(row: HTMLElement | null): void {
+    for (const old of document.querySelectorAll<HTMLElement>('[data-vim-panel-selected]')) {
+      delete old.dataset.vimPanelSelected
+    }
+    if (row !== null) row.dataset.vimPanelSelected = ''
+  }
+
   /** Write a draft value into the controlled composer textarea (React-compatible). */
   function setComposerDraft(textarea: HTMLTextAreaElement, value: string, caret: number): void {
     const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set
@@ -176,6 +235,12 @@ export function createVimDom(config: VimDomConfig = DSH_VIM_DOM_CONFIG): VimDom 
     paintCursor,
     scrollRowIntoView,
     scrollHalf,
+    sessionTreeRows,
+    sessionTreeCurrentIndex,
+    isSessionGroupRow,
+    paintPanelCursor,
+    panelColumn,
+    paintPanelFocus,
     disclosureControl,
     setComposerDraft,
   }

@@ -41,7 +41,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 }
 
 /** Required services (cordis fiber inject — the loader passes all module exports as an object plugin). */
-export const inject = ['slots', 'layout', 'locale', 'connection', 'remote', 'settingsScope', 'theme', 'sessions']
+export const inject = ['slots', 'layout', 'locale', 'connection', 'remote', 'settingsScope', 'theme']
 
 /**
  * Best-effort: open the settings panel on the keybindings section. The shell
@@ -93,26 +93,6 @@ export function apply(ctx: ClientContext): void {
       // `g ?` opens the editor: bring the settings panel to the keybindings
       // page (best-effort DOM walk through the shell's a11y hooks).
       onKeymapEditorOpen: () => openKeymapSettings(deps.t('keymap.title')),
-      // Ctrl+j/k: move through the session list (stop at edges, no wrap).
-      // With no current session both directions open the first row.
-      onSwitchSession: (direction) => {
-        try {
-          const list = scope.sessions.list.getSnapshot()
-          const { ids, current } = list
-          if (ids.length === 0) return
-          if (current === undefined) {
-            const first = ids[0]
-            if (first !== undefined) scope.sessions.open(first)
-            return
-          }
-          const index = ids.indexOf(current)
-          if (index === -1) return
-          const next = ids[index + direction]
-          if (next !== undefined) scope.sessions.open(next)
-        } catch {
-          // Best-effort: session switching must never break the vim key flow.
-        }
-      },
     }
     const engine = new VimEngine(deps)
     scope.effect(() => engine.attach(), 'dsh-vim: engine listeners')

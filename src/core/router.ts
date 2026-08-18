@@ -115,7 +115,55 @@ export class VimKeyboard {
 
   // ── normal mode ──────────────────────────────────────────────────────────
 
+  /**
+   * Keys while a panel is focused. Esc leaves panel mode; Ctrl+h/l move the
+   * focus between panels; on the sessions panel j/k move the tree cursor and
+   * Enter activates it. On the other panels everything falls through to the
+   * normal keymap (message navigation still works under a focus ring).
+   */
+  private handlePanelKey(event: KeyboardEvent): void {
+    if (event.metaKey || event.altKey) return
+    const token = tokenOf(event)
+    if (token === 'Esc') {
+      event.preventDefault()
+      this.engine.panelExit()
+      return
+    }
+    if (token === 'Ctrl+h' || token === 'Ctrl+l') {
+      // Fixed while a panel is focused (the keymap still owns them in normal
+      // mode). Direct call: no re-entry through handleNormalKey.
+      event.preventDefault()
+      this.engine.panelFocusMove(token === 'Ctrl+h' ? -1 : 1)
+      return
+    }
+    if (this.engine.panelFocus === 'sessions') {
+      if (token === 'j') {
+        event.preventDefault()
+        this.engine.panelCursorMove(1)
+        return
+      }
+      if (token === 'k') {
+        event.preventDefault()
+        this.engine.panelCursorMove(-1)
+        return
+      }
+      if (token === 'Enter') {
+        event.preventDefault()
+        this.engine.panelActivate()
+        return
+      }
+      return // everything else stays native while the tree is focused
+    }
+    this.handleNormalKey(event)
+  }
+
   private handleNormalKey(event: KeyboardEvent): void {
+    // Panel focus owns j/k/Enter/Esc and h/l movement; everything else stays
+    // native (or falls through to normal key handling for the other panels).
+    if (this.engine.panelFocus !== null) {
+      this.handlePanelKey(event)
+      return
+    }
     // Streaming/paging re-renders may have replaced the cursor row element;
     // re-paint the highlight cheaply on every keystroke (attribute set only
     // when the row or its marker changed).

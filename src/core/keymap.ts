@@ -38,9 +38,9 @@ export type VimActionId =
   | 'toggle-sidebar'
   | 'toggle-details'
   | 'goto-conversation'
-  // session switching
-  | 'session-next'
-  | 'session-prev'
+  // panel focus (Ctrl+h/l)
+  | 'panel-left'
+  | 'panel-right'
   // modes / control
   | 'command-line'
   | 'escape'
@@ -83,9 +83,9 @@ export const DEFAULT_KEYMAP: VimKeymap = {
     'g s': 'toggle-sidebar',
     'g d': 'toggle-details',
     'g c': 'goto-conversation',
-    // session switching (Ctrl+j/k moves through the session list)
-    'Ctrl+j': 'session-next',
-    'Ctrl+k': 'session-prev',
+    // panel focus (Ctrl+h/l: move the keyboard focus between panels)
+    'Ctrl+h': 'panel-left',
+    'Ctrl+l': 'panel-right',
     // modes / control
     ':': 'command-line',
     'Esc': 'escape',

@@ -34,6 +34,9 @@ export interface VimSettings {
 /** The three modal states the keyboard engine lives in. */
 export type VimMode = 'normal' | 'insert' | 'command'
 
+/** Panel the keyboard focus can sit on (Ctrl+h/l moves between them). */
+export type PanelFocus = 'sessions' | 'conversation' | 'details'
+
 /** Everything the indicator and tests read off the engine. */
 export interface VimState {
   /** Current modal state. */
@@ -54,6 +57,10 @@ export interface VimState {
   keymapOpen: boolean
   /** The merged keymap (defaults + user overrides) the dialog renders. */
   keymap: VimKeymap
+  /** Focused panel (null = normal message navigation). */
+  panelFocus: PanelFocus | null
+  /** Index of the highlighted session-tree row (-1 = none). */
+  panelCursor: number
 }
 
 /** How a composer focus gesture places the caret. */
@@ -98,10 +105,6 @@ export interface VimDeps {
   /** Host hook fired when the `keymap-editor` action opens the editor
    *  (hosts bring the editor surface into view). */
   onKeymapEditorOpen?: () => void
-  /** Host hook fired by `session-next`/`session-prev` (Ctrl+j/k): move the
-   *  current session one step in the session list. `1` = next (down),
-   *  `-1` = previous (up). */
-  onSwitchSession?: (direction: 1 | -1) => void
 }
 
 /** DOM access surface used by the engine. */
@@ -120,6 +123,18 @@ export interface VimDom {
   paintCursor(row: HTMLElement | null): void
   scrollRowIntoView(row: HTMLElement, block: ScrollLogicalPosition): void
   scrollHalf(direction: 1 | -1): void
+  /** Session-tree rows in document order (group headers + session leaves). */
+  sessionTreeRows(): HTMLElement[]
+  /** Index of the current session's row in `rows` (first row when absent). */
+  sessionTreeCurrentIndex(rows: HTMLElement[]): number
+  /** True when the row is a workspace group header (Enter collapses/expands). */
+  isSessionGroupRow(row: HTMLElement): boolean
+  /** Mark/unmark the panel-cursor row (highlight comes from plugin CSS). */
+  paintPanelCursor(row: HTMLElement | null): void
+  /** The frame column element of a panel (border-highlight target). */
+  panelColumn(panel: PanelFocus): HTMLElement | null
+  /** Mark/unmark the focused panel column. */
+  paintPanelFocus(panel: PanelFocus | null): void
   disclosureControl(row: HTMLElement): HTMLElement | null
   setComposerDraft(textarea: HTMLTextAreaElement, value: string, caret: number): void
 }

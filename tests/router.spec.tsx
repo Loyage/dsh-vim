@@ -9,19 +9,33 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { VimEngine } from '../src/core/engine.ts'
 import type { VimDeps, VimLayout, VimSettingsScope, VimTheme, VimTranslate } from '../src/core/types.ts'
 
-/** Minimal chat tree mirroring the DeepSeek Harness shell's data-* hooks. */
+/** Minimal chat tree mirroring the DeepSeek Harness shell's data-* hooks,
+ *  including the three-column frame and the session tree in the sidebar column. */
 function mountTree(): void {
   document.body.innerHTML = `
-    <div data-conversation-scroll>
-      <div data-chat-flow>
-        <div data-chat-anchor-key="u1" data-chat-flow-kind="user"><button aria-label="Copy">copy</button></div>
-        <div data-chat-anchor-key="a1" data-chat-flow-kind="assistant"><button aria-label="Copy">copy</button></div>
-        <div data-chat-anchor-key="t1" data-chat-flow-kind="tool"><div role="button" aria-expanded="false">tool</div></div>
-        <div data-chat-anchor-key="a2" data-chat-flow-kind="assistant"><button aria-label="Copy">copy</button></div>
+    <div id="dsh-frame">
+      <div id="sidebar-col">
+        <div role="tree" aria-label="sessions">
+          <div role="treeitem" aria-expanded="true">Workspace A</div>
+          <div role="treeitem" aria-selected="true">Session A</div>
+          <div role="treeitem" aria-selected="false">Session B</div>
+        </div>
       </div>
-      <div data-composer-card>
-        <div data-input-scroll><textarea></textarea></div>
+      <div id="center-col">
+        <div data-conversation-scroll>
+          <div data-chat-flow>
+            <div data-chat-anchor-key="u1" data-chat-flow-kind="user"><button aria-label="Copy">copy</button></div>
+            <div data-chat-anchor-key="a1" data-chat-flow-kind="assistant"><button aria-label="Copy">copy</button></div>
+            <div data-chat-anchor-key="t1" data-chat-flow-kind="tool"><div role="button" aria-expanded="false">tool</div></div>
+            <div data-chat-anchor-key="a2" data-chat-flow-kind="assistant"><button aria-label="Copy">copy</button></div>
+          </div>
+          <div data-composer-card>
+            <div data-input-scroll><textarea></textarea></div>
+          </div>
+        </div>
       </div>
+      <div id="details-col"><div>details</div></div>
+      <div data-shell-overlay></div>
     </div>
   `
 }
@@ -45,7 +59,6 @@ function makeBench() {
     closeDetails: vi.fn(),
   } as unknown as VimLayout
   const theme = { setTheme: vi.fn() } as unknown as VimTheme
-  const onSwitchSession = vi.fn()
   const tConversation: VimTranslate = (key: string) => (key === 'copy' ? 'Copy' : key)
   const t: VimTranslate = (key: string, params?: Record<string, unknown>) => {
     if (key === 'command.themeApplied') return `theme:${String(params?.theme)}`
@@ -54,11 +67,11 @@ function makeBench() {
     if (key === 'command.vimOff') return 'OFF'
     return key
   }
-  const deps: VimDeps = { layout, theme, tConversation, t, settings, onSwitchSession }
+  const deps: VimDeps = { layout, theme, tConversation, t, settings }
   const engine = new VimEngine(deps)
   const dispose = engine.attach()
   liveEngines.push(dispose)
-  return { engine, dispose, layout, theme, set, settingsStore, onSwitchSession }
+  return { engine, dispose, layout, theme, set, settingsStore }
 }
 
 /** Every attach() from this spec file, disposed between tests to avoid listener accumulation. */
@@ -159,12 +172,74 @@ describe('VimKeyboard router', () => {
     expect(document.activeElement).toBe(document.body)
   })
 
-  it('Ctrl+j/k switch sessions through the host hook', () => {
-    const { onSwitchSession } = makeBench()
-    key(document, { key: 'j', ctrlKey: true })
-    expect(onSwitchSession).toHaveBeenCalledWith(1)
-    key(document, { key: 'k', ctrlKey: true })
-    expect(onSwitchSession).toHaveBeenCalledWith(-1)
+  it('Ctrl+h focuses the sessions panel; j/k move the tree cursor, Enter opens', () => {
+    const { engine } = makeBench()
+    key(document, { key: 'h', ctrlKey: true })
+    expect(engine.state.getSnapshot().panelFocus).toBe('sessions')
+    // Seed cursor on the current session row (Session A, index 1).
+    expect(engine.state.getSnapshot().panelCursor).toBe(1)
+    expect(document.querySelector('[data-vim-panel-selected]')?.textContent).toContain('Session A')
+    expect(document.querySelector('[data-vim-panel-focus]')).not.toBeNull()
+    key(document, { key: 'j' })
+    expect(engine.state.getSnapshot().panelCursor).toBe(2)
+    expect(document.querySelector('[data-vim-panel-selected]')?.textContent).toContain('Session B')
+    // While the tree is focused, j/k must NOT move the message cursor.
+    expect(engine.state.getSnapshot().cursorKey).toBeNull()
+    key(document, { key: 'k' })
+    expect(engine.state.getSnapshot().panelCursor).toBe(1)
+    // Enter on the selected session row opens it and returns to conversation.
+    const openSpy = vi.spyOn(document.querySelectorAll('[role="treeitem"]')[1] as HTMLElement, 'click')
+    key(document, { key: 'Enter' })
+    expect(openSpy).toHaveBeenCalledTimes(1)
+    expect(engine.state.getSnapshot().panelFocus).toBeNull()
+    expect(engine.state.getSnapshot().panelCursor).toBe(-1)
+    expect(document.querySelector('[data-vim-panel-focus]')).toBeNull()
+    expect(document.querySelector('[data-vim-panel-selected]')).toBeNull()
+  })
+
+  it('Ctrl+h/l move the panel focus and stop at the edges', () => {
+    const { engine } = makeBench()
+    key(document, { key: 'h', ctrlKey: true }) // null → sessions
+    expect(engine.state.getSnapshot().panelFocus).toBe('sessions')
+    key(document, { key: 'h', ctrlKey: true }) // edge: stays
+    expect(engine.state.getSnapshot().panelFocus).toBe('sessions')
+    key(document, { key: 'l', ctrlKey: true }) // → conversation
+    expect(engine.state.getSnapshot().panelFocus).toBe('conversation')
+    key(document, { key: 'l', ctrlKey: true }) // → details
+    expect(engine.state.getSnapshot().panelFocus).toBe('details')
+    key(document, { key: 'l', ctrlKey: true }) // edge: stays
+    expect(engine.state.getSnapshot().panelFocus).toBe('details')
+    key(document, { key: 'h', ctrlKey: true }) // → conversation
+    expect(engine.state.getSnapshot().panelFocus).toBe('conversation')
+    // From null, Ctrl+l jumps right to details.
+    key(document, { key: 'h', ctrlKey: true })
+    key(document, { key: 'h', ctrlKey: true })
+    key(document, { key: 'Escape' })
+    expect(engine.state.getSnapshot().panelFocus).toBeNull()
+    key(document, { key: 'l', ctrlKey: true })
+    expect(engine.state.getSnapshot().panelFocus).toBe('details')
+  })
+
+  it('Enter on a workspace group header toggles it and keeps the panel focused', () => {
+    const { engine } = makeBench()
+    key(document, { key: 'h', ctrlKey: true })
+    const headerSpy = vi.spyOn(document.querySelectorAll('[role="treeitem"]')[0] as HTMLElement, 'click')
+    key(document, { key: 'k' }) // cursor to the header (index 0)
+    expect(engine.state.getSnapshot().panelCursor).toBe(0)
+    key(document, { key: 'Enter' })
+    expect(headerSpy).toHaveBeenCalledTimes(1)
+    expect(engine.state.getSnapshot().panelFocus).toBe('sessions')
+  })
+
+  it('Esc exits panel focus and clears the highlights', () => {
+    const { engine } = makeBench()
+    key(document, { key: 'h', ctrlKey: true })
+    expect(engine.state.getSnapshot().panelFocus).toBe('sessions')
+    key(document, { key: 'Escape' })
+    expect(engine.state.getSnapshot().panelFocus).toBeNull()
+    expect(engine.state.getSnapshot().panelCursor).toBe(-1)
+    expect(document.querySelector('[data-vim-panel-focus]')).toBeNull()
+    expect(document.querySelector('[data-vim-panel-selected]')).toBeNull()
   })
 
   it('a focused editable enters insert mode through focusin', () => {
