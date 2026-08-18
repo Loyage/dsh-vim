@@ -3,13 +3,7 @@
 
 - insert:
     # Host-side: registers the durable `ui-vim` settings section.
+    # Entry name MUST be the package name so the client-modules system can
+    # discover the dsh.client manifest and serve the browser bundle.
     - id: ui-vim
       name: '@Loyage/dsh-vim'
-
-    # Host-side invariant companion.
-    - id: ui-vim-invariant
-      name: '@Loyage/dsh-vim/invariant'
-
-    # Browser-side: mounts the VimEngine, mode indicator, and keymap editor dialog.
-    - id: ui-vim-client
-      name: '@Loyage/dsh-vim/client'

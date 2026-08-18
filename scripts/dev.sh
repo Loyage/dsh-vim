@@ -36,7 +36,7 @@ cd "$DSH_DIR"
 
 while true; do
   echo "▸ starting dsh --profile web …"
-  setsid node --import tsx/esm apps/cli/src/bin.ts --profile web </dev/null &
+  setsid node --expose-internals --import tsx/esm apps/cli/src/bin.ts --profile web </dev/null &
   SERVER_PID=$!
 
   # Monitor dsh-vim source for adapter-side changes (host/invariant/schema).

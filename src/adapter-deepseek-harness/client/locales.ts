@@ -57,6 +57,8 @@ export const zh = {
   'action.escape': '返回普通模式',
   'action.toggle-enabled': '启用/停用 Vim',
   'action.keymap-editor': '打开快捷键面板',
+  // floating button
+  'floatingButton.label': '打开快捷键设置',
 } satisfies Record<string, string>
 
 /** The vim namespace key union. */
@@ -119,6 +121,8 @@ export const en = {
   'action.escape': 'Back to normal mode',
   'action.toggle-enabled': 'Toggle vim on/off',
   'action.keymap-editor': 'Open keymap panel',
+  // floating button
+  'floatingButton.label': 'Open keymap settings',
 } satisfies Record<VimKey, string>
 
 /** Dictionary namespace owned by this plugin. */

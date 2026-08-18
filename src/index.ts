@@ -4,7 +4,11 @@
  * The DeepSeek Harness adapter lives under `src/adapter-deepseek-harness` and
  * is intentionally not re-exported from this entrypoint so the core can be
  * built and tested without installing `@deepseek-ai/*` packages.
+ *
+ * The host-side `apply` is re-exported so the Cordis loader can resolve the
+ * plugin by package name (required by the client-modules discovery system).
  */
+export { apply } from './adapter-deepseek-harness/index.ts'
 
 export { createVimDom, DSH_VIM_DOM_CONFIG, type VimDomConfig } from './core/dom.ts'
 export { VimEngine } from './core/engine.ts'

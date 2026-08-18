@@ -11,9 +11,12 @@
       "types": "./lib/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./host": {
+      "types": "./lib/host.d.ts",
+      "default": "./lib/host.js"
+    },
     "./client": {
-      "types": "./lib/adapter-deepseek-harness/client/index.d.ts",
-      "default": "./lib/adapter-deepseek-harness/client/index.js"
+      "default": "./lib/client.js"
     },
     "./invariant": {
       "types": "./lib/adapter-deepseek-harness/invariant.d.ts",
@@ -35,7 +38,7 @@
     "test": "vitest run",
     "watch": "tsdown --watch",
     "typecheck:adapter": "tsc -p tsconfig.adapter.json",
-    "dev": "node --import tsx/esm ../../deepseek-harness/apps/cli/src/bin.ts --profile web",
+    "dev": "node --expose-internals --import tsx/esm ../../deepseek-harness/apps/cli/src/bin.ts --profile web",
     "dev:watch": "pnpm watch",
     "dev:all": "./scripts/dev.sh"
   },

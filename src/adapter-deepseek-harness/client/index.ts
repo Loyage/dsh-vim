@@ -23,12 +23,16 @@ import type { VimIndicatorInjected } from './indicator.tsx'
 import { VimIndicator } from './indicator.tsx'
 import type { VimKeymapDialogInjected } from './keymap-dialog.tsx'
 import { VimKeymapDialog } from './keymap-dialog.tsx'
+import type { VimFloatingButtonInjected } from './floating-button.tsx'
+import { VimFloatingButton } from './floating-button.tsx'
 import { en, NS, zh, type VimKey } from './locales.ts'
 
 export { VimIndicator } from './indicator.tsx'
 export type { VimIndicatorInjected } from './indicator.tsx'
 export { VimKeymapDialog } from './keymap-dialog.tsx'
 export type { VimKeymapDialogInjected } from './keymap-dialog.tsx'
+export { VimFloatingButton } from './floating-button.tsx'
+export type { VimFloatingButtonInjected } from './floating-button.tsx'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -83,5 +87,15 @@ export function apply(ctx: ClientContext): void {
         resetKeymap: () => engine.resetKeymap(),
       }),
     }, VimKeymapDialog))
+    scope.slots.inject('shell.overlay', () => scope.slots.register({
+      name: 'shell.overlay',
+      id: 'vim-floating-button',
+      order: 9998,
+      locale: NS,
+      inject: (): VimFloatingButtonInjected => ({
+        useVimState: bindSnapshotSelector(engine.state),
+        setKeymapOpen: (open) => engine.setKeymapOpen(open),
+      }),
+    }, VimFloatingButton))
   })
 }
