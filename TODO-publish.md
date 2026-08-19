@@ -46,18 +46,24 @@
 ## 📋 P2 — 内容补全 / 收尾
 
 - [ ] **12. README 加截图 / 演示 GIF**（参考插件开头即大图）
-- [ ] **13. git push（main 领先 origin 6 提交）+ 打 `v0.1.0` tag + GitHub release + CHANGELOG.md**
-- [ ] **14. README 加 FAQ**（pnpm build-script 审批、24h minimum release age、
-  硬刷新、双挂载等）
-- [ ] **15. README 加「已知限制 / 平台支持」章节**
-  （DOM data-* hooks 非公开 API、需钉 harness 版本等提示上浮到 README）
-- [ ] **16. README_EN.md 双语版**（可选）
+- [x] **13. CHANGELOG.md 初稿（已完成）；git push + `v0.1.0` tag + GitHub release 待用户确认后执行**
+  `main` 领先 origin 7 个提交
+- [x] **14. README 加 FAQ**
+  7 条：build-script 审批 / 24h minimum release age / profile 初始化 / 硬刷新 /
+  双挂载 / 输入框不响应 / DSH 升级后按键错乱
+- [x] **15. README 加「Known limitations / Platform support」章节**
+  限制：Ctrl+[ 有意不绑定、data-* hooks 非公开 API、面板焦点止步不循环、
+  900ms 序列超时、g ? 导航 best-effort；平台：rc.7 web profile / Node≥20 /
+  常青浏览器 / 无原生依赖
+- [x] **16. README_EN.md 双语版 → 不需要**
+  主 README 本就是英文，再翻一份 README_EN.md 冗余。若希望主 README 改中文、
+  英文放 README_EN.md，可另行安排
 - [x] **17. docs/adapter.md `$import` 子路径不存在**
   `@Loyage/dsh-vim/adapter-deepseek-harness` 在发布的 exports 里无法解析 →
   改为 `dsh-vim/src/adapter-deepseek-harness`（`./src/*` 导出），随 P0-1 改名一并修
-- [ ] **18. 文件权限规范化**
-  `package.json` / `README.md` / `LICENSE` / `tsconfig*.json` 等为 `0600`
-  （git 只记录可执行位，此为本地观感问题，可选 `chmod 644`）
+- [x] **18. 文件权限规范化**
+  9 个 0600 文件（package.json / README.md / LICENSE / tsconfig*.json 等）已 chmod 644；
+  git 只记录可执行位，此改动主要是本地观感
 - [x] **19. `react` peer 范围与 `react-dom` 声明**
   `react-dom` 已声明为 optional peer（`>=18.2.0`）；`react` 保留 `>=18.2.0`
   （有意比参考插件的 `^18.2.0` 宽松 — client bundle 用宿主 React，兼容 18/19）

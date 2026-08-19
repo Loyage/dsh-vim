@@ -131,6 +131,33 @@ dsh plugin --profile web add github:Loyage/dsh-vim
 Note: git installs fetch sources, not built artifacts. The package includes
 a `prepare` script that builds automatically after installation.
 
+## FAQ
+
+| Symptom | Cause & fix |
+| --- | --- |
+| `Ignored build scripts` warning | pnpm 10+ blocks dependency build scripts by default. In the profile directory (`~/.dsh/profiles/web`) run `pnpm approve-builds --all`. |
+| `minimum release age` / version younger than 24h | Freshly published versions are subject to pnpm's 24h minimum release age. Wait 24h, or re-run the command (pnpm fills `minimumReleaseAgeExclude` automatically). |
+| “profile directory not found” | Run `dsh web` once to initialize `~/.dsh/profiles/web` before installing plugins. |
+| Keys unchanged after updating | Hard-refresh the browser (Cmd/Ctrl+Shift+R). Client changes hot-reload without a DSH restart; only host-half changes (`src/adapter-deepseek-harness/index.ts`, `schema.ts`, `invariant.ts`) need a restart. |
+| Two mode indicators / keys respond twice | Double mount. Remove any leftover manual `- insert` line for dsh-vim in `~/.dsh/profiles/web/cordis.patch.yml`; when an aggregate bundle (e.g. `@linxin666/dsh-web-ui-all`) mounts this package under its own entry id, the bundle patch backs off automatically — make sure only one channel is active. |
+| Keys don't respond in an input field | In insert mode the vim keys intentionally don't hijack typing. Press `Esc` to return to normal mode. |
+| Bindings break after a DSH upgrade | The engine relies on stable `data-*` hooks, which are **not** a public API. Pin dsh-vim to your harness version and re-verify after upgrading (see [`docs/adapter.md`](docs/adapter.md)). |
+
+## Known limitations
+
+- `Ctrl+[` is intentionally **not** bound as an alternative to `Esc` (see Default keymap).
+- The `data-*` hooks the engine reads are **not** a public API — pin the harness version and re-verify after upgrading ([`docs/adapter.md`](docs/adapter.md) lists the full selector set).
+- Panel focus navigation stops at the edges (sessions · conversation · details) and does not wrap; on the session list `j`/`k` pick a session, `Enter` opens it.
+- Multi-key sequences resolve within `SEQUENCE_TIMEOUT_MS` (900 ms); two presses slower than that are treated as independent actions.
+- The `g ?` navigation to the settings page walks the shell's a11y hooks and is best-effort; the page can also be opened from the settings panel navigation.
+
+## Platform support
+
+- **Host**: DeepSeek Harness **0.1.0-rc.7** web profile (`--profile web`), Node.js ≥ 20.
+- **Browser**: any modern evergreen browser (Chrome / Edge / Firefox / Safari) — the client runs inside the shell, no browser-specific code.
+- **OS**: no native dependencies, no node-pty-style compiled artifacts; consistent across Windows / Linux / macOS.
+- **Other clients**: Web GUI only; the terminal client is out of scope.
+
 ## Development
 
 ```bash
