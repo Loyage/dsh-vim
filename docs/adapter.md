@@ -28,9 +28,9 @@ A minimal `cordis.yml` plugin entry for the host half looks like:
 ```yaml
 plugins:
   dsh-vim:
-    $import: '@Loyage/dsh-vim/adapter-deepseek-harness'
+    $import: 'dsh-vim/src/adapter-deepseek-harness'
   dsh-vim-invariant:
-    $import: '@Loyage/dsh-vim/adapter-deepseek-harness/invariant'
+    $import: 'dsh-vim/invariant'
 ```
 
 The browser half is loaded as a client plugin through the harness's client

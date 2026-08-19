@@ -6,4 +6,4 @@
     # Entry name MUST be the package name so the client-modules system can
     # discover the dsh.client manifest and serve the browser bundle.
     - id: ui-vim
-      name: '@Loyage/dsh-vim'
+      name: 'dsh-vim'

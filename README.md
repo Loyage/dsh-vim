@@ -1,4 +1,4 @@
-# @Loyage/dsh-vim
+# dsh-vim
 
 Vim-style modal keyboard navigation for the DeepSeek Harness Web GUI.
 
@@ -9,6 +9,14 @@ Vim-style modal keyboard navigation for the DeepSeek Harness Web GUI.
 
 Extracted from `packages/client/ui-vim` in the DeepSeek Harness repository
 (commit `528d5204`, package `@deepseek-ai/dsh-client-ui-vim`).
+
+## Compatibility
+
+Targets DeepSeek Harness **0.1.0-rc.7** (`@deepseek-ai/*` pinned to rc.7 in
+`peerDependencies`). The vim engine reads the rendered web shell through stable
+`data-*` attributes (`[data-chat-flow]`, `[data-shell-overlay]`, …); these are
+**not** a public API — pin the plugin to your harness version and verify after
+upgrading (see [`docs/adapter.md`](docs/adapter.md)).
 
 ## Default keymap
 
@@ -51,7 +59,7 @@ and `Esc` act; `Esc` also cancels a rebind capture.
 
 ## Install / usage
 
-This package publishes a framework-agnostic core as `@Loyage/dsh-vim`. The DeepSeek Harness adapter is
+This package publishes a framework-agnostic core as `dsh-vim`. The DeepSeek Harness adapter is
 shipped as source under `src/adapter-deepseek-harness`; see
 [`docs/adapter.md`](docs/adapter.md) for how to load it in a DeepSeek Harness
 installation.
@@ -63,10 +71,10 @@ To enable vim-style keyboard navigation in your DeepSeek Harness Web GUI:
 1. **Install the bundle into your profile:**
 
    ```bash
-   dsh plugin --profile web add @Loyage/dsh-vim
+   dsh plugin --profile web add dsh-vim
    ```
 
-   This adds `@Loyage/dsh-vim` as a dependency to your profile and registers
+   This adds `dsh-vim` as a dependency to your profile and registers
    it as a bundle layer. The `cordis.patch.yml` in the package inserts the
    host-side settings registration, the browser-side engine, and the
    invariant companion.

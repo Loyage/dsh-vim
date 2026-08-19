@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Vim-style modal keyboard navigation (`@Loyage/dsh-vim`): a framework-agnostic
+Vim-style modal keyboard navigation (`dsh-vim`): a framework-agnostic
 engine under `src/core/`, plus a source-shipped DeepSeek Harness adapter under
 `src/adapter-deepseek-harness/`. Extracted from DeepSeek Harness
 `packages/client/ui-vim`; the settings namespace is deliberately `ui-vim` for
@@ -14,13 +14,16 @@ compatibility with the original package.
 - `pnpm build` — tsdown ESM → `lib/` (gitignored); entry is only `src/index.ts`
 - `pnpm watch` — tsdown in watch mode (rebuilds `lib/` on source changes)
 
-CI runs typecheck → test → build on Node 22/24 with `pnpm install --frozen-lockfile`.
+CI runs typecheck → typecheck:adapter → build → test on Node 22/24 with
+`pnpm install --frozen-lockfile`. Build runs before test so the
+publish-consistency guard (`tests/publish-guard.spec.ts`) can assert against
+the real `lib/` output.
 
 ## Local development with dsh
 
 The plugin is linked into the web profile at `~/.dsh/profiles/web/` via
 `pnpm add /path/to/dsh-vim`. The profile's `package.json` includes
-`@Loyage/dsh-vim` in `dsh.profile.bundles` so the `cordis.patch.yml` is
+`dsh-vim` in `dsh.profile.bundles` so the `cordis.patch.yml` is
 loaded as a bundle layer on boot.
 
 ### Quick start
@@ -63,9 +66,9 @@ If you add/remove export entries or change the `dsh` manifest section in
 
 ```bash
 cd ~/.dsh/profiles/web
-pnpm remove @Loyage/dsh-vim
+pnpm remove dsh-vim
 pnpm add /home/loyage/dev/dsh/dsh-vim
-# Manually ensure @Loyage/dsh-vim is in dsh.profile.bundles
+# Manually ensure dsh-vim is in dsh.profile.bundles
 ```
 
 ## The adapter is source-only here

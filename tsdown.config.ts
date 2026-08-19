@@ -3,7 +3,7 @@ import { basename, dirname, resolve as resolvePath } from 'node:path'
 import { defineConfig } from 'tsdown'
 import { transform } from 'lightningcss'
 
-const PLUGIN_ID = '@Loyage/dsh-vim'
+const PLUGIN_ID = 'dsh-vim'
 
 /**
  * Packages provided by the dsh host at runtime via the ModuleLoader.
@@ -63,6 +63,7 @@ export default defineConfig([
       'src/index.ts',
       'src/host.ts',
       'src/adapter-deepseek-harness/index.ts',
+      'src/adapter-deepseek-harness/invariant.ts',
     ],
     outDir: 'lib',
     format: ['esm'],

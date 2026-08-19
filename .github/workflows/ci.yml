@@ -22,5 +22,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      - run: pnpm test
+      - run: pnpm typecheck:adapter
+      # build before test so the publish-consistency guard (tests/publish-guard.spec.ts)
+      # can assert against the real lib/ output
       - run: pnpm build
+      - run: pnpm test
