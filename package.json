@@ -42,7 +42,8 @@
   "files": [
     "lib",
     "src",
-    "docs",
+    "docs/adapter.md",
+    "docs/plugin_setup.png",
     "cordis.patch.yml",
     "README.md",
     "CHANGELOG.md",

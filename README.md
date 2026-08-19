@@ -2,6 +2,11 @@
 
 Vim-style modal keyboard navigation for the DeepSeek Harness Web GUI.
 
+<video src="docs/demo.mp4" controls loop muted title="dsh-vim demo in the DeepSeek Harness Web GUI"></video>
+
+A short recording of modal navigation and the keybindings settings page in the
+DeepSeek Harness Web GUI.
+
 - **Core** (`src/core`): framework-agnostic vim keyboard engine — keymap, router, modal state, cursor/scroll/composer actions.
 - **Adapter** (`src/adapter-deepseek-harness`): thin DeepSeek Harness plugin shell that wires the core into Cordis services and the `shell.overlay` slot.
 
@@ -46,6 +51,8 @@ Command mode (`:`):
 | `help` / `h` | Show key help |
 
 ## Keybindings settings page
+
+![Vim keybindings settings page](docs/plugin_setup.png)
 
 Press `g ?` (normal mode) to open the settings panel on the **Vim keybindings**
 page (also reachable via the sidebar gear → settings nav): it lists every
