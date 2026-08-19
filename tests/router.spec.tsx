@@ -159,6 +159,14 @@ describe('VimKeyboard router', () => {
     expect(engine.state.getSnapshot().message).toBe('command.copied')
   })
 
+  it('clears transient feedback after the toast has faded', () => {
+    const { engine } = makeBench()
+    engine.setMessage('Copied')
+    expect(engine.state.getSnapshot().message).toBe('Copied')
+    vi.advanceTimersByTime(2600)
+    expect(engine.state.getSnapshot().message).toBeNull()
+  })
+
   it('yy copies only code contents when the message contains a code block', () => {
     const { engine } = makeBench()
     const row = document.querySelector('[data-chat-anchor-key="u1"]') as HTMLElement

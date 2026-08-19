@@ -34,6 +34,7 @@ export class VimEngine {
   private commandHistory: string[] = []
   private commandHistoryIndex = -1
   private composerMemory: ComposerMemory = { caret: 0 }
+  private messageTimer: ReturnType<typeof setTimeout> | undefined
   /** True while the keymap dialog records a new sequence; gates the router. */
   recording = false
 
@@ -94,6 +95,7 @@ export class VimEngine {
     const off = this.deps.settings.subscribe(() => this.adoptSettings())
     disposers.push(off)
     return () => {
+      if (this.messageTimer !== undefined) clearTimeout(this.messageTimer)
       for (const dispose of disposers) dispose()
     }
   }
@@ -169,7 +171,17 @@ export class VimEngine {
   }
 
   setMessage(message: string | null): void {
+    if (this.messageTimer !== undefined) {
+      clearTimeout(this.messageTimer)
+      this.messageTimer = undefined
+    }
     this.state.update((draft) => { draft.message = message })
+    if (message !== null) {
+      this.messageTimer = setTimeout(() => {
+        this.messageTimer = undefined
+        this.state.update((draft) => { draft.message = null })
+      }, 2600)
+    }
   }
 
   // ── keymap editor ────────────────────────────────────────────────────────

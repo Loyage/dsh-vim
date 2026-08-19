@@ -62,15 +62,49 @@
 }
 
 .message {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  z-index: 11;
+  max-width: min(680px, calc(100vw - 32px));
+  padding: 9px 16px;
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  border-radius: 12px;
+  background: rgba(24, 24, 27, 0.94);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), 0 0 18px rgba(99, 102, 241, 0.16);
+  color: #f4f4f5;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #a1a1aa;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.96);
+  animation: vim-toast 2.6s ease-out forwards;
 }
 
 @keyframes vim-blink {
   50% {
     opacity: 0;
+  }
+}
+
+@keyframes vim-toast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  62% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.98);
   }
 }
 

@@ -49,11 +49,13 @@ export function VimIndicator({ useVimState, t }: VimIndicatorProps) {
   const modeLabel = enabled ? (MODE_KEYS[mode] ?? 'indicator.normal') : 'indicator.disabled'
   const kind = cursorKind === null ? null : KIND_KEYS[cursorKind] ?? 'cursor.row'
   return (
-    <div className={css.pill} data-vim-mode={enabled ? mode : 'disabled'} role="status" aria-live="polite">
-      <span className={css.mode}>{t(modeLabel)}</span>
-      {mode === 'command' && enabled && <span className={css.command}>&nbsp;:{command}</span>}
-      {kind !== null && mode !== 'command' && <span className={css.kind}>{t(kind)}</span>}
-      {message !== null && <span className={css.message}>{message}</span>}
-    </div>
+    <>
+      <div className={css.pill} data-vim-mode={enabled ? mode : 'disabled'} role="status" aria-live="polite">
+        <span className={css.mode}>{t(modeLabel)}</span>
+        {mode === 'command' && enabled && <span className={css.command}>&nbsp;:{command}</span>}
+        {kind !== null && mode !== 'command' && <span className={css.kind}>{t(kind)}</span>}
+      </div>
+      {message !== null && <div className={css.message} role="status" aria-live="polite">{message}</div>}
+    </>
   )
 }
