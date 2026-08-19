@@ -3,7 +3,7 @@
 All notable changes are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/); versions follow SemVer.
 
-## [Unreleased]
+## [0.1.0] - 2026-08-19
 
 ### Added
 
@@ -15,6 +15,9 @@ All notable changes are documented here. The format follows
     `dsh.client.inject` uses package names, `engines` + `keywords`.
   - quality: `pnpm typecheck:adapter` in CI, publish-consistency guard specs
     (`tests/publish-guard.spec.ts`), README FAQ / limitations / platform docs.
+  - README demo: recorded demo video (`docs/demo.mp4`) and keybindings
+    settings page screenshot (`docs/plugin_setup.png`); the 5.3 MB video stays
+    out of the npm tarball.
 
 ### Initial feature set (extracted from DeepSeek Harness `packages/client/ui-vim`, commit `528d5204`)
 
