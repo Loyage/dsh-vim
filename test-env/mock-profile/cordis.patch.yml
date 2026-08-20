@@ -1,0 +1,9 @@
+# dsh-vim bundle patch: vim-style modal keyboard navigation for DeepSeek Harness.
+# Applied as a layer over dsh-web-app; the profile's cordis.patch.yml can override any row.
+
+- insert:
+    # Host-side: registers the durable `ui-vim` settings section.
+    # Entry name MUST be the package name so the client-modules system can
+    # discover the dsh.client manifest and serve the browser bundle.
+    - id: ui-vim
+      name: 'dsh-vim'

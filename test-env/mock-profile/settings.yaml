@@ -1,0 +1,11 @@
+# dsh-vim settings
+# This file is used to test that the plugin respects user configuration
+
+ui-vim:
+  enabled: true
+  indicator: true
+  keymap:
+    # Test custom bindings
+    normal:
+      x: copy-row  # Custom binding: x copies the current row
+      # j: ''  # Uncomment to test removing default bindings

@@ -1,0 +1,14 @@
+{
+  "name": "dsh-web-test-profile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "dsh-vim": "link:../../"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": ["dsh-vim"]
+    }
+  }
+}
