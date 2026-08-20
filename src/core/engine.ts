@@ -37,6 +37,9 @@ export class VimEngine {
   private messageTimer: ReturnType<typeof setTimeout> | undefined
   /** True while the keymap dialog records a new sequence; gates the router. */
   recording = false
+  /** Copy-tag mode: maps labels to elements for targeted copy. */
+  private copyTagLabels: Map<string, HTMLElement> = new Map()
+  private copyTagOverlays: HTMLElement[] = []
 
   constructor(private readonly deps: VimDeps, domConfig?: VimDomConfig) {
     this.dom = deps.dom ?? createVimDom(domConfig)
@@ -348,11 +351,106 @@ export class VimEngine {
   private copyRow(): void {
     const row = this.currentRow()
     if (row === null) return
-    const text = copyableRowText(row)
-    if (text !== '') {
-      void navigator.clipboard?.writeText(text).catch(() => {})
-      this.setMessage(this.deps.t('command.copied'))
+    
+    // If already in tag mode, this shouldn't happen (router intercepts)
+    if (this.state.getSnapshot().copyTagsActive) return
+    
+    // Find blocks and show labels
+    const blocks = findCopyableBlocks(row)
+    if (blocks.length === 0) {
+      // No blocks found, fallback to copying whole row
+      const text = copyableRowText(row)
+      if (text !== '') {
+        void navigator.clipboard?.writeText(text).catch(() => {})
+        this.setMessage(this.deps.t('command.copied'))
+      }
+      return
     }
+    
+    // Always show tags (even for single block) to let user confirm
+    this.showCopyTags(blocks)
+  }
+
+  /** Show copy-tag labels on blocks within the current row. */
+  private showCopyTags(blocks: HTMLElement[]): void {
+    this.clearCopyTags()
+    this.copyTagLabels.clear()
+    
+    const labels = 'abcdefghijklmnopqrstuvwxyz'.split('')
+    blocks.forEach((block, i) => {
+      const label = labels[i]
+      if (label === undefined) return
+      this.copyTagLabels.set(label, block)
+      
+      // Create overlay label
+      const overlay = document.createElement('div')
+      overlay.className = 'vim-copy-tag-overlay'
+      overlay.textContent = label.toUpperCase()
+      overlay.setAttribute('data-vim-copy-tag', label)
+      
+      // Position relative to the block - place at the top-left corner
+      const rect = block.getBoundingClientRect()
+      overlay.style.cssText = `
+        position: fixed;
+        left: ${rect.left - 2}px;
+        top: ${rect.top - 2}px;
+        z-index: 10000;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 4px;
+        border-radius: 4px;
+        font: 600 11px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        color: #fff;
+        background: rgba(99, 102, 241, 0.9);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+        pointer-events: none;
+        user-select: none;
+      `
+      
+      document.body.appendChild(overlay)
+      this.copyTagOverlays.push(overlay)
+    })
+    
+    this.state.update((draft) => {
+      draft.copyTagsActive = true
+    })
+    this.setMessage('Press a letter to copy, Esc to cancel')
+  }
+
+  /** Clear all copy-tag labels. */
+  private clearCopyTags(): void {
+    for (const overlay of this.copyTagOverlays) {
+      overlay.remove()
+    }
+    this.copyTagOverlays = []
+    this.copyTagLabels.clear()
+    this.state.update((draft) => {
+      draft.copyTagsActive = false
+    })
+  }
+
+  /** Handle a keypress while in copy-tag mode. */
+  handleCopyTagKey(key: string): boolean {
+    if (!this.state.getSnapshot().copyTagsActive) return false
+    
+    const label = key.toLowerCase()
+    const block = this.copyTagLabels.get(label)
+    if (block !== undefined) {
+      const text = (block.textContent ?? '').trim()
+      this.clearCopyTags()
+      if (text !== '') {
+        void navigator.clipboard?.writeText(text).catch(() => {})
+        this.setMessage(this.deps.t('command.copied'))
+      }
+      return true
+    }
+    
+    // Invalid key or Escape
+    this.clearCopyTags()
+    return true
   }
 
 
@@ -499,6 +597,11 @@ export class VimEngine {
       this.setKeymapOpen(false)
       return
     }
+    // Copy-tag mode: cancel and clear labels
+    if (this.state.getSnapshot().copyTagsActive) {
+      this.clearCopyTags()
+      return
+    }
     const mode = this.mode
     if (mode === 'insert') {
       this.exitInsert()
@@ -590,10 +693,51 @@ function copyableRowText(row: HTMLElement): string {
     return codeBlocks.map(block => block.textContent ?? '').join('\n\n').trim()
   }
 
+  // Prefer the message content element over the full row text to avoid
+  // copying titles, headers, or other chrome that surrounds the prose.
+  const messageContent = row.querySelector<HTMLElement>('.message-content, .message-body')
+  if (messageContent !== null) {
+    return (messageContent.textContent ?? '').replace(/\s*\n\s*\n\s*$/, '').trim()
+  }
+
   const content = row.cloneNode(true)
   if (!(content instanceof HTMLElement)) return ''
   for (const chrome of content.querySelectorAll('button, [data-time-hover-root]')) chrome.remove()
   return (content.textContent ?? '').replace(/\s*\n\s*\n\s*$/, '').trim()
+}
+
+/**
+ * Find distinct copyable blocks within a message row.
+ * Returns code blocks, paragraphs, list items, and other meaningful content blocks.
+ */
+function findCopyableBlocks(row: HTMLElement): HTMLElement[] {
+  // Look for message content container (prefer .message-content/.message-body, fallback to row)
+  const messageContent = row.querySelector<HTMLElement>('.message-content, .message-body') ?? row
+
+  // Find all distinct content blocks within the message
+  const blocks: HTMLElement[] = []
+
+  // Find direct children that are block elements
+  const blockTags = new Set(['DIV', 'P', 'LI', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'TABLE', 'PRE'])
+  for (const child of Array.from(messageContent.children)) {
+    if (!(child instanceof HTMLElement) || !blockTags.has(child.tagName)) continue
+    // For code block containers, prefer the inner <pre> (the actual source)
+    if (child.classList.contains('md-code-block')) {
+      const pre = child.querySelector<HTMLElement>('pre')
+      if (pre !== null) {
+        blocks.push(pre)
+        continue
+      }
+    }
+    blocks.push(child)
+  }
+
+  // If no top-level blocks found, use the content root itself
+  if (blocks.length === 0) {
+    return [messageContent]
+  }
+
+  return blocks
 }
 
 export type { VimSettings }

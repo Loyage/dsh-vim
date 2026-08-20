@@ -61,6 +61,8 @@ export interface VimState {
   panelFocus: PanelFocus | null
   /** Index of the highlighted session-tree row (-1 = none). */
   panelCursor: number
+  /** Whether copy-tag selection mode is active (first y pressed). */
+  copyTagsActive: boolean
 }
 
 /** How a composer focus gesture places the caret. */

@@ -165,6 +165,24 @@ export class VimKeyboard {
       this.handlePanelKey(event)
       return
     }
+    
+    // Copy-tag mode: intercept single letter keys for targeted copy
+    if (this.engine.state.getSnapshot().copyTagsActive) {
+      const token = tokenOf(event)
+      if (token !== null && token.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault()
+        this.engine.handleCopyTagKey(token)
+        return
+      }
+      // Escape or any other key cancels tag mode
+      if (token === 'Esc' || token === 'Ctrl+c') {
+        event.preventDefault()
+        this.engine.handleCopyTagKey('')
+        return
+      }
+      return
+    }
+    
     // Streaming/paging re-renders may have replaced the cursor row element;
     // re-paint the highlight cheaply on every keystroke (attribute set only
     // when the row or its marker changed).

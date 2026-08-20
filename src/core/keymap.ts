@@ -75,7 +75,7 @@ export const DEFAULT_KEYMAP: VimKeymap = {
     'z t': 'scroll-cursor-top',
     'z b': 'scroll-cursor-bottom',
     // row actions
-    'y y': 'copy-row',
+    'y': 'copy-row',
     // layout
     'Ctrl+1': 'toggle-sidebar',
     'Ctrl+2': 'toggle-details',

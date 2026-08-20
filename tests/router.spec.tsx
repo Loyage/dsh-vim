@@ -146,17 +146,31 @@ describe('VimKeyboard router', () => {
     expect(click).toHaveBeenCalledTimes(2)
   })
 
-  it('yy copies message content and shows feedback without copying action chrome', () => {
+  it('y then a copies message content via tag selection', () => {
     const { engine } = makeBench()
     const button = document.querySelector('button[aria-label="Copy"]') as HTMLButtonElement
     const writeText = vi.fn(async (_text: string) => {})
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    // First y enters tag mode
     key(document, { key: 'y' })
-    key(document, { key: 'y' })
+    expect(engine.state.getSnapshot().copyTagsActive).toBe(true)
+    // Press 'a' to copy the first block
+    key(document, { key: 'a' })
     expect(button).not.toBeNull()
     expect(writeText).toHaveBeenCalledWith('user output')
-    expect(engine.state.getSnapshot().cursorKey).toBeNull()
+    expect(engine.state.getSnapshot().copyTagsActive).toBe(false)
     expect(engine.state.getSnapshot().message).toBe('command.copied')
+  })
+
+  it('y then Escape cancels tag selection', () => {
+    const { engine } = makeBench()
+    const writeText = vi.fn(async (_text: string) => {})
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    key(document, { key: 'y' })
+    expect(engine.state.getSnapshot().copyTagsActive).toBe(true)
+    key(document, { key: 'Escape' })
+    expect(engine.state.getSnapshot().copyTagsActive).toBe(false)
+    expect(writeText).not.toHaveBeenCalled()
   })
 
   it('clears transient feedback after the toast has faded', () => {
@@ -167,15 +181,30 @@ describe('VimKeyboard router', () => {
     expect(engine.state.getSnapshot().message).toBeNull()
   })
 
-  it('yy copies only code contents when the message contains a code block', () => {
+  it('y then b copies code block when message has text and code', () => {
     const { engine } = makeBench()
     const row = document.querySelector('[data-chat-anchor-key="u1"]') as HTMLElement
     row.innerHTML = '<div>Edit file.ts</div><div class="md-code-block"><div>typescript</div><pre>const answer = 42\n</pre><button>copy</button></div>'
     const writeText = vi.fn(async (_text: string) => {})
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
     key(document, { key: 'y' })
-    key(document, { key: 'y' })
+    expect(engine.state.getSnapshot().copyTagsActive).toBe(true)
+    // a = text div, b = code block
+    key(document, { key: 'b' })
     expect(writeText).toHaveBeenCalledWith('const answer = 42')
+    expect(engine.state.getSnapshot().message).toBe('command.copied')
+  })
+
+  it('y then a copies text block when message has text and code', () => {
+    const { engine } = makeBench()
+    const row = document.querySelector('[data-chat-anchor-key="u1"]') as HTMLElement
+    row.innerHTML = '<div>Edit file.ts</div><div class="md-code-block"><div>typescript</div><pre>const answer = 42\n</pre><button>copy</button></div>'
+    const writeText = vi.fn(async (_text: string) => {})
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    key(document, { key: 'y' })
+    expect(engine.state.getSnapshot().copyTagsActive).toBe(true)
+    key(document, { key: 'a' })
+    expect(writeText).toHaveBeenCalledWith('Edit file.ts')
     expect(engine.state.getSnapshot().message).toBe('command.copied')
   })
 
