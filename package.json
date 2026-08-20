@@ -52,7 +52,7 @@
   "scripts": {
     "build": "tsdown",
     "prepare": "tsdown",
-    "prepublishOnly": "pnpm build",
+    "prepublishOnly": "npx pnpm@11.20.0 build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "watch": "tsdown --watch",
