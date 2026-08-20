@@ -1,5 +1,7 @@
 # dsh-vim
 
+**English** · [中文](README.zh.md)
+
 Vim-style modal keyboard navigation for the DeepSeek Harness Web GUI.
 
 <video src="docs/demo.mp4" controls loop muted title="dsh-vim demo in the DeepSeek Harness Web GUI"></video>
